@@ -1,0 +1,23 @@
+<div class="admin-route-page admin-reviews-page">
+@if (admin.activeAdminSection() === 'admin-moderation') {
+<section class="admin-section" id="admin-moderation"><header><div><span class="section-kicker">CUSTOMER CONTENT</span><h3>Review moderation</h3></div><button class="outline-button" type="button" [disabled]="admin.adminLoading()" (click)="admin.refreshAdmin()">{{ admin.adminLoading() ? 'Refreshing…' : 'Refresh all' }}</button></header>
+              @if (admin.adminLoading()) { <p class="activity-empty">Loading pending reviews…</p> }
+              @else if (admin.pendingReviews().length) { <div class="admin-review-list">@for (review of admin.pendingReviews(); track review.id) { <article class="admin-review"><div class="admin-review-title"><div><strong>{{ review.productName }}</strong><small>{{ review.authorName }} · verified purchase · {{ review.createdAt | date:'medium' }}</small></div><span>{{ '★'.repeat(review.rating) }}</span></div><h4>{{ review.title }}</h4><p>{{ review.body }}</p><div class="admin-review-actions"><button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateReview(review, 'REJECTED')">Reject</button><button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateReview(review, 'APPROVED')">Approve</button></div></article> }</div> }
+              @else { <p class="activity-empty">No pending reviews. New verified-purchase reviews will appear here.</p> }
+            </section>
+}
+@if (admin.activeAdminSection() === 'admin-review-reports') {
+@if (admin.pendingReviewReports().length) {
+<section class="admin-section admin-reports" id="admin-review-reports"><header><div><span class="section-kicker">REVIEW SAFETY</span><h3>Customer reports</h3></div></header><div class="admin-review-list">@for (report of admin.pendingReviewReports(); track report.id) { <article class="admin-review"><div class="admin-review-title"><div><strong>{{ report.productName }} · {{ report.reviewTitle }}</strong><small>Reported by {{ report.reporterName }} · {{ report.createdAt | date:'medium' }}</small></div></div><p><b>{{ report.reason.replace('_', ' ') | titlecase }}</b>@if (report.details) { <span> · {{ report.details }}</span> }</p><div class="admin-review-actions"><button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateReviewReport(report, 'DISMISS')">Dismiss report</button><button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateReviewReport(report, 'REMOVE_REVIEW')">Remove review</button></div></article> }</div></section>
+} @else {
+<section class="admin-section admin-reports" id="admin-review-reports"><header><div><span class="section-kicker">REVIEW SAFETY</span><h3>Customer reports</h3></div></header><p class="activity-empty">No pending customer reports.</p></section>
+}
+}
+@if (admin.activeAdminSection() === 'admin-social-reports') {
+@if (admin.pendingSocialReports().length) {
+<section class="admin-section admin-reports" id="admin-social-reports"><header><div><span class="section-kicker">SOCIAL SAFETY</span><h3>Group message reports</h3></div></header><div class="admin-review-list">@for (report of admin.pendingSocialReports(); track report.id) { <article class="admin-review"><div class="admin-review-title"><div><strong>{{ report.groupName }} · {{ report.senderName }}</strong><small>Reported by {{ report.reporterName }} · {{ report.createdAt | date:'medium' }}</small></div></div><p>{{ report.message }}</p><p><b>{{ report.reason.replace('_', ' ') | titlecase }}</b>@if (report.details) { <span> · {{ report.details }}</span> }</p><div class="admin-review-actions"><button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateSocialReport(report, 'DISMISS')">Dismiss report</button><button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateSocialReport(report, 'REMOVE_MESSAGE')">Remove message</button></div></article> }</div></section>
+} @else {
+<section class="admin-section admin-reports" id="admin-social-reports"><header><div><span class="section-kicker">SOCIAL SAFETY</span><h3>Group message reports</h3></div></header><p class="activity-empty">No pending group message reports.</p></section>
+}
+}
+</div>

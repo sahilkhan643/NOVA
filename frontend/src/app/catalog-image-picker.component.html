@@ -1,0 +1,42 @@
+<div class="image-picker">
+  <span class="picker-label">{{ label }} (optional)</span>
+  <div class="drop-zone" (dragover)="$event.preventDefault()" (drop)="onDrop($event)">
+    @if (preview() || existingUrl) {
+      <img [src]="preview() || existingUrl" [alt]="label + ' preview'">
+    }
+    <div>
+      <label class="choose-file">
+        {{ file() ? 'Replace selected file' : existingUrl ? 'Replace image' : 'Choose image' }}
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileChange($event)">
+      </label>
+      <small>Drag and drop or choose a JPEG, PNG or WebP up to 5 MB.</small>
+      @if (file(); as selected) {
+        <small>{{ selected.name }}</small>
+        <button type="button" class="remove-file" (click)="reset()">Remove selection</button>
+      }
+    </div>
+  </div>
+  @if (file()) {
+    <label>Image source
+      <select [value]="sourceType()" (change)="sourceType.set($any($event.target).value); clearError()">
+        <option value="">Select source</option>
+        <option value="VERIFIED_PRODUCT">Verified brand image</option>
+        <option value="SELLER_PROVIDED">Seller provided</option>
+        <option value="LICENSED_ILLUSTRATIVE">Licensed illustration</option>
+        <option value="AI_ILLUSTRATIVE">AI illustration</option>
+        <option value="CUSTOMER_UPLOAD">Customer provided</option>
+      </select>
+    </label>
+    <label>Source reference
+      <input type="text" maxlength="500" placeholder="Source URL or permission reference"
+             [value]="sourceReference()" (input)="sourceReference.set($any($event.target).value); clearError()">
+    </label>
+    <label class="rights"><input type="checkbox" [checked]="rightsConfirmed()"
+      (change)="rightsConfirmed.set($any($event.target).checked); clearError()">
+      <span>I confirm publishing rights and approve this image when saved.</span></label>
+  }
+  @if (error()) {
+    <p class="picker-error" role="alert">{{ error() }}</p>
+    @if (!file()) { <button type="button" class="remove-file" (click)="clearError()">Dismiss</button> }
+  }
+</div>

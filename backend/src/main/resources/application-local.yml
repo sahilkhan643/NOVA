@@ -1,0 +1,12 @@
+spring:
+  datasource:
+    url: ${DB_URL:${DATABASE_URL:jdbc:postgresql://localhost:5432/nova}}
+    username: ${DB_USERNAME:${DATABASE_USERNAME:nova_app}}
+    password: ${DB_PASSWORD:${DATABASE_PASSWORD:${POSTGRES_PASSWORD:change_me_locally}}}
+    driver-class-name: org.postgresql.Driver
+
+springdoc:
+  api-docs:
+    enabled: ${NOVA_API_DOCS_ENABLED:true}
+  swagger-ui:
+    enabled: ${NOVA_API_DOCS_ENABLED:true}

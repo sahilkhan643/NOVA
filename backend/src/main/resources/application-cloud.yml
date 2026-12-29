@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: ${DB_URL:${SUPABASE_DB_URL}}
+    username: ${DB_USERNAME:${SUPABASE_DB_USERNAME}}
+    password: ${DB_PASSWORD:${SUPABASE_DB_PASSWORD}}
+    driver-class-name: org.postgresql.Driver

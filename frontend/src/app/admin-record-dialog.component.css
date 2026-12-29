@@ -1,0 +1,40 @@
+:host { display: contents; }
+dialog {
+  position: fixed;
+  inset: 0;
+  width: min(640px, calc(100vw - 28px));
+  max-width: none;
+  max-height: 85vh;
+  margin: auto;
+  padding: 0;
+  border: 1px solid #dfe8e1;
+  border-radius: 20px;
+  background: #fff;
+  color: #20352a;
+  box-shadow: 0 24px 70px #10271945;
+}
+dialog[open] { animation: reveal 200ms ease-out; }
+dialog::backdrop { background: #101e17a6; }
+.content { padding: 24px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+h2 { margin: 0; font-size: 22px; color: inherit; overflow-wrap: anywhere; }
+button {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dfe8e1;
+  border-radius: 50%;
+  background: #f3f8f4;
+  color: inherit;
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+:host-context(.admin-theme-dark) dialog { background: #1b2920; color: #e5f0e7; border-color: #35483a; }
+:host-context(.admin-theme-dark) button { background: #24352a; border-color: #35483a; }
+@keyframes reveal {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 480px) { .content { padding: 16px; } }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none; } }

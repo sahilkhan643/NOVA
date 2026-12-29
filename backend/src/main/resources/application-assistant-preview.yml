@@ -1,0 +1,4 @@
+# This location is available only to the isolated assistant preview.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/assistant-preview

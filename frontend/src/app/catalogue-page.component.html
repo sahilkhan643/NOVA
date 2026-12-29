@@ -1,0 +1,120 @@
+<section class="admin-section admin-catalog-tools" id="admin-catalog-structure">
+  <header><div><span class="section-kicker">CATALOGUE STRUCTURE</span><h3>Categories and brands</h3></div></header>
+  <div class="catalog-tools-grid">
+    <div>
+      <h4>{{ admin.editingAdminCategoryId() ? 'Edit category' : 'Add category' }}</h4>
+      <form class="admin-catalog-form" (ngSubmit)="saveCategory()">
+        <label><span>Slug</span><input name="categorySlug" required maxlength="80" pattern="[a-z0-9]+(-[a-z0-9]+)*" [ngModel]="admin.adminCategoryForm().slug" (ngModelChange)="admin.updateAdminCategoryForm('slug', $event)"></label>
+        <label><span>Name</span><input #categoryName name="categoryName" required maxlength="120" [ngModel]="admin.adminCategoryForm().name" (ngModelChange)="admin.updateAdminCategoryForm('name', $event)"></label>
+        <label><span>Parent category</span><select name="categoryParent" [ngModel]="admin.adminCategoryForm().parentId" (ngModelChange)="admin.updateAdminCategoryForm('parentId', $event === '' ? null : +$event)">
+          <option [ngValue]="null">Top level</option>
+          @for (category of admin.adminCategories(); track category.id) {
+            @if (category.active) { <option [ngValue]="category.id" [disabled]="category.id === admin.editingAdminCategoryId()">{{ category.name }}</option> }
+          }
+        </select></label>
+        <nova-catalog-image-picker #categoryPicker label="Category image" [existingUrl]="categoryImage()" />
+        <button class="primary-button" type="submit" [disabled]="admin.adminBusy()">{{ admin.adminBusy() ? 'Saving…' : admin.editingAdminCategoryId() ? 'Save category' : 'Add category' }}</button>
+        @if (admin.editingAdminCategoryId()) { <button class="outline-button admin-form-cancel" type="button" (click)="cancelCategory()">Cancel edit</button> }
+      </form>
+      <h4>Categories</h4>
+      <div class="record-grid">
+        @for (category of admin.adminCategories(); track category.id) {
+          <button class="record-card" type="button" aria-haspopup="dialog" (click)="openCategory(category)">
+            @if (category.imageUrl) { <img class="record-thumb" [src]="imageUrl(category.imageUrl)" [alt]="category.name"> }
+            <span class="record-top"><strong>{{ category.name }}</strong><span class="record-status" [attr.data-status]="category.active ? 'ACTIVE' : 'INACTIVE'">{{ category.active ? 'Active' : 'Inactive' }}</span></span>
+            <small>{{ category.slug }}</small>
+            <span class="record-bottom"><span class="record-meta">{{ parentName(category) }}</span><span class="record-link">View details →</span></span>
+          </button>
+        } @empty { <p>No categories found.</p> }
+      </div>
+    </div>
+    <div>
+      <h4>{{ admin.editingAdminBrandId() ? 'Edit brand' : 'Add brand' }}</h4>
+      <form class="admin-catalog-form" (ngSubmit)="saveBrand()">
+        <label><span>Brand name</span><input #brandName name="brandName" required maxlength="120" [ngModel]="admin.adminBrandForm().name" (ngModelChange)="admin.updateAdminBrandForm('name', $event)"></label>
+        <label><span>Slug</span><input name="brandSlug" required maxlength="120" pattern="[a-z0-9]+(-[a-z0-9]+)*" [ngModel]="admin.adminBrandForm().slug" (ngModelChange)="admin.updateAdminBrandForm('slug', $event)"></label>
+        <label><span>Website URL (optional)</span><input name="brandWebsite" type="url" maxlength="500" [ngModel]="admin.adminBrandForm().websiteUrl" (ngModelChange)="admin.updateAdminBrandForm('websiteUrl', $event)"></label>
+        <nova-catalog-image-picker #brandPicker label="Brand logo" [existingUrl]="brandImage()" />
+        <button class="primary-button" type="submit" [disabled]="admin.adminBusy()">{{ admin.adminBusy() ? 'Saving…' : admin.editingAdminBrandId() ? 'Save brand' : 'Add brand' }}</button>
+        @if (admin.editingAdminBrandId()) { <button class="outline-button admin-form-cancel" type="button" (click)="cancelBrand()">Cancel edit</button> }
+      </form>
+      <h4>Brands</h4>
+      <div class="record-grid">
+        @for (brand of admin.adminBrands(); track brand.id) {
+          <button class="record-card" type="button" aria-haspopup="dialog" (click)="openBrand(brand)">
+            @if (brand.imageUrl) { <img class="record-thumb" [src]="imageUrl(brand.imageUrl)" [alt]="brand.name + ' logo'"> }
+            <span class="record-top"><strong>{{ brand.name }}</strong><span class="record-status" [attr.data-status]="brand.active ? 'ACTIVE' : 'INACTIVE'">{{ brand.active ? 'Active' : 'Inactive' }}</span></span>
+            <small>{{ brand.slug }}</small>
+            <span class="record-bottom"><span class="record-meta">Brand</span><span class="record-link">View details →</span></span>
+          </button>
+        } @empty { <p>No brands found.</p> }
+      </div>
+    </div>
+  </div>
+  <section class="pending-images">
+    <div class="record-top">
+      <h4>Pending image review</h4>
+      <button class="outline-button" type="button" [disabled]="mediaBusy()" (click)="refreshPendingImages()">Refresh</button>
+    </div>
+    @if (mediaMessage()) { <p role="status">{{ mediaMessage() }}</p> }
+    @if (pendingImages().length) {
+      <div class="record-grid">
+        @for (asset of pendingImages(); track asset.id) {
+          <article class="pending-card">
+            @if (asset.url) { <img class="record-thumb" [src]="asset.url" [alt]="asset.altText || 'Pending image'"> }
+            <strong>{{ imageOwner(asset) }}</strong>
+            <small>{{ asset.assetType === 'BRAND_LOGO' ? 'Brand logo' : 'Category image' }} · #{{ asset.id }}</small>
+            <div class="record-actions">
+              <button class="primary-button" type="button" [disabled]="mediaBusy()" (click)="reviewImage(asset, 'APPROVED')">Approve</button>
+              <button class="outline-button" type="button" [disabled]="mediaBusy()" (click)="reviewImage(asset, 'REJECTED')">Reject</button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+  <p class="admin-help">Active products must be hidden before their category or brand can be deactivated. Brands with products or media cannot be deleted.</p>
+</section>
+
+<nova-admin-record-dialog [title]="selectedCategory()?.name || selectedBrand()?.name || 'Catalogue details'" (closed)="onDialogClosed()">
+  @if (selectedCategory(); as category) {
+    @if (category.imageUrl) { <img class="detail-thumb" [src]="imageUrl(category.imageUrl)" [alt]="category.name"> }
+    <span class="record-status" [attr.data-status]="category.active ? 'ACTIVE' : 'INACTIVE'">{{ category.active ? 'Active' : 'Inactive' }}</span>
+    <dl class="record-details">
+      <div><dt>Type</dt><dd>Category</dd></div>
+      <div><dt>Category ID</dt><dd>{{ category.id }}</dd></div>
+      <div><dt>Slug</dt><dd>{{ category.slug }}</dd></div>
+      <div><dt>Parent</dt><dd>{{ parentName(category) }}</dd></div>
+      <div><dt>Child categories</dt><dd>{{ childNames(category) }}</dd></div>
+    </dl>
+    <div class="record-actions">
+      <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="editCategory(category)">Edit category / image</button>
+      <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.toggleAdminCategory(category)">{{ category.active ? 'Deactivate' : 'Activate' }}</button>
+    </div>
+  }
+  @if (selectedBrand(); as brand) {
+    @if (brand.imageUrl) { <img class="detail-thumb" [src]="imageUrl(brand.imageUrl)" [alt]="brand.name + ' logo'"> }
+    <span class="record-status" [attr.data-status]="brand.active ? 'ACTIVE' : 'INACTIVE'">{{ brand.active ? 'Active' : 'Inactive' }}</span>
+    <dl class="record-details">
+      <div><dt>Type</dt><dd>Brand</dd></div>
+      <div><dt>Brand ID</dt><dd>{{ brand.id }}</dd></div>
+      <div><dt>Slug</dt><dd>{{ brand.slug }}</dd></div>
+      <div><dt>Website</dt><dd>{{ brand.websiteUrl || 'Not provided' }}</dd></div>
+    </dl>
+    @if (confirmingDelete()) {
+      <p role="alert">Delete “{{ brand.name }}”? Only brands without products or media can be deleted.</p>
+      <div class="record-actions">
+        <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="deleteBrand(brand)">Confirm delete</button>
+        <button class="outline-button" type="button" (click)="confirmingDelete.set(false)">Cancel</button>
+      </div>
+    } @else {
+      <div class="record-actions">
+        <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="editBrand(brand)">Edit brand / logo</button>
+        <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.toggleAdminBrand(brand)">{{ brand.active ? 'Deactivate' : 'Activate' }}</button>
+        <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="confirmingDelete.set(true)">Delete</button>
+      </div>
+    }
+  }
+  @if (admin.adminError()) { <p class="record-error" role="alert">{{ admin.adminError() }}</p> }
+  @if (admin.adminSuccess()) { <p role="status">{{ admin.adminSuccess() }}</p> }
+</nova-admin-record-dialog>

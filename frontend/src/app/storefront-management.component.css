@@ -1,0 +1,49 @@
+:host{display:block;min-width:0;color:#26213a}
+.store-manager{--purple:#7136c6;--border:#e4d9f4;--muted:#695e79;background:#f7f2fc;padding:clamp(14px,2.5vw,32px);border-radius:20px;min-width:0}
+.manager-heading,.manager-row,.manager-actions,.section-card,.visibility-row,.assignment-row{display:flex;align-items:center;gap:12px}
+.manager-heading,.manager-row,.visibility-row{justify-content:space-between}
+.manager-heading h1{margin:4px 0;font-size:clamp(24px,3vw,38px);letter-spacing:-.035em}
+.manager-kicker{color:var(--purple);font-size:11px;font-weight:800;letter-spacing:.12em}
+.manager-heading p,.manager-panel p,.section-card small{color:var(--muted);margin:5px 0}
+.manager-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:20px 0}
+.manager-stats>div,.manager-panel,.section-card{border:1px solid var(--border);background:#fff;border-radius:15px;box-shadow:0 3px 12px #3f1a6909}
+.manager-stats>div{display:grid;gap:5px;padding:15px}
+.manager-stats small,.section-card small,.assignment-row small{color:var(--muted)}
+.manager-stats strong{font-size:24px;color:var(--purple)}
+.manager-tabs,.manager-actions{display:flex;gap:8px;flex-wrap:wrap}
+.manager-tabs{margin:14px 0}
+button{border:1px solid var(--border);background:#fff;color:#4e267d;border-radius:9px;padding:8px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+button:hover:not(:disabled),button.current,button.primary{background:var(--purple);border-color:var(--purple);color:white}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #8241dc;outline-offset:2px}
+.manager-panel{padding:clamp(14px,2vw,24px);margin:14px 0}
+.manager-panel h2,.manager-panel h3{margin:4px 0 10px}
+.section-list{display:grid;gap:8px;margin-top:14px}
+.section-card{padding:12px;flex-wrap:wrap}
+.section-card-copy{display:grid;gap:4px;flex:1;min-width:130px}
+.drag-grip{color:var(--purple);font-size:22px;cursor:grab}
+.manager-toggle,.placement-check{display:flex;align-items:center;gap:8px}
+input[type=checkbox]{width:17px!important;height:17px!important;min-height:0!important;accent-color:var(--purple);flex:0 0 17px}
+.manager-fields,.placement-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin:12px 0}
+.manager-panel label:not(.manager-toggle):not(.visibility-row),.placement-fields label{display:grid;gap:5px;font-size:13px;font-weight:650;margin:8px 0;min-width:0}
+.manager-panel input:not([type=checkbox]),.manager-panel select,.manager-panel textarea,.placement-fields input:not([type=checkbox]),.placement-fields select{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--border);border-radius:9px;padding:9px 11px;background:#fff;color:#26213a;font:inherit}
+.manager-fields .wide{grid-column:1/-1}
+.manager-actions{margin:8px 0}
+.manager-row{flex-wrap:wrap}
+.manager-error,.manager-success,.unsaved{border-radius:9px;padding:10px 13px}
+.manager-error,.danger{color:#a12542}
+.manager-error{background:#fff0f3}
+.manager-success{color:#286344;background:#e7f6eb}
+.unsaved{background:#ead7ff;color:#592897;font-size:12px}
+.visibility-row,.assignment-row{padding:10px;border-bottom:1px solid var(--border)}
+.visibility-row span,.assignment-row span{flex:1}
+.assignment-row nova-product-image,.preview-products nova-product-image{width:48px;height:48px;display:block}
+.preview-products{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:10px}
+.preview-products>div{display:grid;justify-items:center;gap:5px;text-align:center;background:#f8f4fc;padding:8px;border-radius:10px}
+.preview-products nova-product-image{width:64px;height:64px}
+.manager-preview{margin-top:16px;border-top:1px solid var(--border);padding-top:14px}
+.placement-controls{border:1px solid var(--border,#e4d9f4);border-radius:14px;padding:15px;margin:14px 0;min-width:0}
+.placement-controls legend{font-weight:750;padding:0 6px;color:#54278d}
+.placement-checks{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.placement-checks label{display:flex;gap:6px;align-items:center}
+@media(max-width:700px){.manager-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.manager-heading,.manager-row{align-items:flex-start;flex-wrap:wrap}.section-card{gap:8px}.manager-tabs{flex-wrap:nowrap;overflow-x:auto}.manager-tabs button{white-space:nowrap}}

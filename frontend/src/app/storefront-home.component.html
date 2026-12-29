@@ -1,0 +1,123 @@
+  <section class="storefront-hero" aria-label="NOVA storefront">
+    <div class="storefront-hero-copy">
+      <div class="home-hero-labels">
+        <span class="storefront-eyebrow"><i></i> NOVA DAILY NEEDS</span>
+        <span class="home-night-label"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></svg> Night mode</span>
+      </div>
+      <h1>Good things for<br><em>every day.</em></h1>
+      <p>Groceries, home, self-care and more in one NOVA basket.</p>
+      <div class="storefront-hero-actions">
+        <a class="storefront-hero-cta" href="#home-category-rail">Browse categories <span aria-hidden="true">→</span></a>
+        <button class="storefront-hero-cta beauty-hero-cta" type="button" (click)="categorySelected.emit('beauty-cosmetics')">Explore NOVA Beauty <span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+    <div class="storefront-hero-art" aria-hidden="true">
+      @if (categoryGroupImage('grocery-kitchen'); as imageUrl) { <img novaImageFallback [src]="mediaUrl(imageUrl)" alt="" decoding="async"> }
+      <span>Everyday<br>essentials</span>
+    </div>
+  </section>
+
+  @if (campaigns.length) {
+    <section class="home-campaigns" aria-label="Current promotions">
+      @for (campaign of campaigns; track campaign.id) {
+        <a class="home-campaign-card" [href]="campaign.targetUrl || '#home-category-rail'"
+          [target]="campaign.targetUrl ? '_blank' : '_self'" [rel]="campaign.targetUrl ? 'noopener noreferrer' : null">
+          <img novaImageFallback [src]="mediaUrl(campaign.imageUrl)" [alt]="campaign.altText" loading="lazy" decoding="async">
+          @if (campaign.title) { <span>{{ campaign.title }}</span> }
+        </a>
+      }
+    </section>
+  }
+
+
+  @if (loadingSections()) { <p role="status">Loading storefront sections…</p> }
+  @if (sectionError()) { <p role="alert">{{ sectionError() }} <button type="button" (click)="loadSections()">Retry</button></p> }
+  @for (section of sections(); track section.id) {
+    @switch (section.sectionType) {
+      @case ('SHOP_BY_CATEGORY') { <ng-container *ngTemplateOutlet="categoryRail; context: { $implicit: section }"></ng-container> }
+      @case ('SHOP_BY_BRAND') { @if (brands.length) { <ng-container *ngTemplateOutlet="brandRail; context: { $implicit: section }"></ng-container> } }
+      @default {
+        @if (section.products.length) {
+          <section class="home-product-section" [attr.aria-label]="section.title">
+            <header class="home-section-heading home-product-heading">
+              <div><span class="home-section-kicker">PRODUCT CATALOGUE</span><h2>{{ section.title }}</h2>
+                @if (section.description) { <p>{{ section.description }}</p> }</div>
+              <button class="home-product-see-all" type="button" (click)="openSection(section)">See all <span aria-hidden="true">→</span></button>
+            </header>
+            <div [class]="section.layoutType === 'GRID' ? 'home-product-grid' : 'home-product-rail'" role="list" [attr.aria-label]="section.title">
+              @for (product of section.products; track product.id) {
+                <article class="home-product-card" role="listitem">
+                  <button class="home-product-image" type="button" (click)="productSelected.emit(product)" [attr.aria-label]="'View ' + product.name">
+                    @if (product.imageUrl) { <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image> }
+                    @else { <span aria-hidden="true">◇</span> }
+                    @if (product.imageIllustrative) { <small>Illustrative</small> }
+                  </button>
+                  <div class="home-product-info"><span class="home-product-brand">{{ product.brand }}</span>
+                    <button class="home-product-name" type="button" (click)="productSelected.emit(product)">{{ product.name }}</button>
+                    <div class="home-product-price-row"><span><strong>{{ formatProductPrice(product) }}</strong>@if (product.demoRecord) { <small>Sample price</small> }</span>
+                      <nova-product-add [product]="product"></nova-product-add></div>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      }
+    }
+  }
+  <ng-template #categoryRail let-section>
+  <section class="home-category-group" id="home-category-rail" aria-label="Shop by category">
+    <header class="home-section-heading home-category-heading">
+      <div><span class="home-section-kicker">FIND YOUR EVERYDAY PICKS</span><h2>{{ section.title }}</h2>
+        @if (section.description) { <p>{{ section.description }}</p> }</div>
+      <span class="horizontal-hint">Scroll to explore <span aria-hidden="true">→</span></span>
+    </header>
+    <div class="home-category-grid">
+      @for (group of groups; track group.root.id) {
+        <button class="home-category-card root-category-card" type="button" (click)="categorySelected.emit(group.root.slug)" [attr.aria-label]="'Browse ' + group.root.name">
+          <span class="home-category-art root-category-art">
+            <nova-category-image [imageUrl]="group.root.imageUrl || null" [fallbackUrl]="categoryGroupImage(group.root.slug) || ''" [symbol]="categorySymbol(group.root.slug)"></nova-category-image>
+          </span>
+          <span class="home-category-name">{{ group.root.name }}</span>
+        </button>
+        @for (category of group.categories; track category.id; let index = $index) {
+          <button class="home-category-card" type="button" (click)="categorySelected.emit(category.slug)" [attr.aria-label]="'Browse ' + category.name">
+          <span class="home-category-art subcategory-art" [attr.data-tone]="categoryTone(index + group.root.id)">
+            <nova-category-image [imageUrl]="category.imageUrl || null" [spriteUrl]="categorySpriteUrl(category.slug)"
+              [spriteIndex]="categorySpriteIndex(category.slug)" [symbol]="categorySymbol(category.slug)"></nova-category-image>
+          </span>
+            <span class="home-category-name">{{ category.name }}</span>
+          </button>
+        }
+      }
+    </div>
+  </section>
+
+
+  </ng-template>
+  <ng-template #brandRail let-section>
+    <section class="home-brands" aria-label="Shop by brand">
+      <header class="home-section-heading">
+        <div><span class="home-section-kicker">THE NAMES IN THE CATALOGUE</span><h2>{{ section.title }}</h2>
+          @if (section.description) { <p>{{ section.description }}</p> }</div>
+        <span class="horizontal-hint">Scroll to explore <span aria-hidden="true">→</span></span>
+      </header>
+      <div class="brand-rail">
+        @for (brand of brands; track brand.id) {
+          <button class="brand-tile" type="button" [class.is-selected]="selectedBrand === brand.name" (click)="brandSelected.emit(brand.name)">
+            <span class="brand-tile-art">
+              @if (brand.imageUrl && !failedBrandLogos().has(brand.id)) { <img novaImageFallback class="brand-logo" [src]="mediaUrl(brand.imageUrl)" alt="" loading="lazy" (error)="markBrandLogoFailed(brand.id)"> }
+              @else { <span class="brand-monogram">{{ brandInitials(brand.name) }}</span> }
+            </span>
+            <span class="brand-tile-copy"><strong>{{ brand.name }}</strong><small>{{ brandDescription(brand) }}</small></span>
+            <span class="brand-tile-arrow" aria-hidden="true">→</span>
+          </button>
+        }
+      </div>
+    </section>
+  </ng-template>
+  <section class="nova-advisor-banner" aria-label="NOVA shopping advisor">
+    <div class="advisor-banner-art" aria-hidden="true"><span class="advisor-orbit"></span><span class="advisor-spark">✦</span><span class="advisor-chip chip-one">Compare</span><span class="advisor-chip chip-two">Find a fit</span></div>
+    <div class="advisor-banner-copy"><span class="home-section-kicker">A SMARTER WAY TO CHOOSE</span><h2>Meet NOVA AI</h2><p>Describe what matters. Get suggestions from the catalogue and see why they fit.</p><button type="button" (click)="advisorSelected.emit()">Ask NOVA <span aria-hidden="true">→</span></button></div>
+  </section>
+

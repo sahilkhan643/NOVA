@@ -1,0 +1,842 @@
+<div class="app-shell" [class.admin-portal-mode]="adminPortalMode()" [class.admin-portal-signed-in]="adminPortalMode() && isAdmin()" [class.admin-sidebar-collapsed]="adminSidebarCollapsed()" [class.admin-mobile-nav-open]="adminMobileNavOpen()" [class.admin-theme-dark]="adminDarkMode()" [class.storefront-night]="!adminPortalMode() && storefrontDarkMode()" [class.swiss-brand-mode]="activeView() === 'discover' && beautyBrandPageSlug() === 'swiss-beauty'">
+  @if (!adminPortalMode()) {
+  <aside class="sidebar" aria-label="Main navigation">
+    <button class="brand-lockup" type="button" (click)="setView('discover')" aria-label="NOVA home">
+      <span class="brand-mark">n</span><span class="brand-name">nova<span class="brand-period">.</span></span>
+    </button>
+    <p class="side-label">YOUR SPACE</p>
+    <nav class="main-nav">
+      <button class="nav-link" [class.active]="activeView() === 'discover'" (click)="setView('discover')">
+        <span class="nav-icon">⌂</span><span>Discover</span>
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'saved'" (click)="setView('saved')">
+        <span class="nav-icon">♡</span><span>Saved for later</span>
+        @if (api.saved().length) { <span class="nav-count">{{ api.saved().length }}</span> }
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'compare'" (click)="setView('compare')">
+        <span class="nav-icon">⇄</span><span>Compare</span>
+        @if (api.compare().length) { <span class="nav-count">{{ api.compare().length }}</span> }
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'cart'" (click)="setView('cart')">
+        <span class="nav-icon">▱</span><span>My bag</span>
+        @if (bagCount()) { <span class="nav-count">{{ bagCount() }}</span> }
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'orders'" (click)="setView('orders')">
+        <span class="nav-icon">◷</span><span>Orders</span>
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'budget'" (click)="setView('budget')">
+        <span class="nav-icon">◉</span><span>Budget</span>
+      </button>
+      <button class="nav-link" [class.active]="activeView() === 'social'" (click)="setView('social')">
+        <span class="nav-icon">♧</span><span>Shop together</span>
+      </button>
+      <button class="nav-link account-nav" [class.active]="activeView() === 'account'" (click)="setView('account')">
+        <span class="nav-icon">◎</span><span>Account</span>
+      </button>
+    </nav>
+    <p class="side-label category-label">BROWSE BY</p>
+    <nav class="category-nav" aria-label="Product categories">
+      @for (item of topCategories(); track item.id) {
+        <button class="category-link" [class.chosen]="isCategoryGroupActive(item.id)" (click)="scrollToCategoryGroup(item.slug)">
+          <span class="category-dot" [attr.data-category]="item.slug"></span>{{ item.name }}
+        </button>
+      }
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="advisor-promo">
+        <span class="sparkle">✦</span>
+        <p class="promo-title">Need a second opinion?</p>
+        <p class="promo-copy">Tell NOVA what matters to you.</p>
+        <button type="button" class="promo-button" (click)="setView('advisor')">Ask NOVA <span>↗</span></button>
+      </div>
+      <div class="profile-mini"><div class="avatar">{{ api.session()?.user?.displayName?.slice(0,1) || 'G' }}</div><div><strong>{{ api.session()?.user?.displayName || 'Guest shopper' }}</strong><small>{{ api.session() ? 'Signed in' : 'Browsing privately' }}</small></div><span class="more">···</span></div>
+    </div>
+  </aside>
+  }
+
+  @if (adminPortalMode() && isAdmin()) {
+    @if (adminMobileNavOpen()) { <button class="admin-nav-backdrop" type="button" aria-label="Close admin navigation" (click)="adminMobileNavOpen.set(false)"></button> }
+    <aside class="admin-sidebar" aria-label="Admin navigation">
+      <div class="admin-sidebar-topbar">
+        <a class="admin-sidebar-brand" routerLink="/admin/dashboard" (click)="closeAdminNavigation()" aria-label="NOVA admin dashboard"><span class="brand-mark">n</span><span class="admin-sidebar-brand-copy"><strong>NOVA</strong><small>CONTROL CENTER</small></span></a>
+        <button class="admin-sidebar-collapse" type="button" aria-label="Collapse or close admin navigation" (click)="toggleAdminNavigation()"><span aria-hidden="true">‹</span></button>
+      </div>
+      <nav class="admin-sidebar-nav">
+        @for (group of adminNavGroups(); track group.label) {
+          <section class="admin-sidebar-group"><p>{{ group.label }}</p>
+            @for (item of group.items; track item.section) {
+              <a [routerLink]="item.route" [class.is-active]="activeAdminSection() === item.section" [attr.aria-label]="item.label" [attr.aria-current]="activeAdminSection() === item.section ? 'page' : null" [attr.title]="adminSidebarCollapsed() ? item.label : null" (click)="closeAdminNavigation()"><span class="admin-sidebar-icon" aria-hidden="true">{{ item.icon }}</span><span class="admin-sidebar-label">{{ item.label }}</span>@if (adminNavigationBadge(item.section) > 0) { <span class="admin-sidebar-badge">{{ adminNavigationBadge(item.section) }}</span> }</a>
+            }
+          </section>
+        }
+      </nav>
+      <div class="admin-sidebar-footer"><span class="admin-sidebar-footer-avatar">{{ api.session()?.user?.displayName?.slice(0, 1) || 'A' }}</span><span class="admin-sidebar-footer-copy"><strong>{{ api.session()?.user?.displayName || 'Administrator' }}</strong><small>Administrator</small></span></div>
+    </aside>
+  }
+
+  <main class="main-area">
+    @if (adminPortalMode()) {
+      <header class="admin-portal-header">
+        @if (isAdmin()) {
+          <button class="admin-menu-toggle" type="button" aria-label="Toggle admin navigation" [attr.aria-expanded]="adminMobileNavOpen() || !adminSidebarCollapsed()" (click)="toggleAdminNavigation()"><span aria-hidden="true">☰</span></button>
+          <div class="admin-breadcrumb" aria-label="Breadcrumb"><span>Control center</span><span aria-hidden="true">/</span><strong>{{ activeAdminSectionLabel() }}</strong></div>
+          <div class="admin-global-search">
+            <span class="admin-search-icon" aria-hidden="true">⌕</span>
+            <input type="search" name="adminGlobalSearch" aria-label="Search products, orders, accounts, categories and brands" placeholder="Search this workspace…" autocomplete="off" [ngModel]="adminGlobalSearch()" (ngModelChange)="onAdminGlobalSearchChange($event)" (focus)="adminSearchOpen.set(true)" (keydown.escape)="adminSearchOpen.set(false)">
+            <kbd>⌘ K</kbd>
+            @if (adminSearchOpen()) {
+              <div class="admin-search-results" role="listbox" aria-label="Admin search results">
+                @if (adminGlobalSearchResults().length) { @for (result of adminGlobalSearchResults(); track result.kind + result.label) { <button type="button" role="option" (click)="openAdminSearchResult(result)"><span class="admin-search-result-kind">{{ result.kind }}</span><span><strong>{{ result.label }}</strong><small>{{ result.detail }}</small></span><span class="admin-search-result-arrow" aria-hidden="true">↗</span></button> } }
+                @else if (adminGlobalSearch().trim()) { <p>No loaded records match “{{ adminGlobalSearch() }}”.</p> }
+                @else { <p>Search loaded products, orders, accounts, categories and brands.</p> }
+              </div>
+            }
+          </div>
+          <div class="admin-portal-actions">
+            <div class="admin-alert-control">
+              <button class="admin-toolbar-icon-button admin-alert-trigger" type="button" aria-label="Operational alerts" [attr.aria-expanded]="adminAlertMenuOpen()" (click)="adminAlertMenuOpen.set(!adminAlertMenuOpen())"><span aria-hidden="true">♧</span><span class="admin-toolbar-action-label">Alerts</span>@if (adminAlertCount()) { <span class="admin-toolbar-count">{{ adminAlertCount() }}</span> }</button>
+              @if (adminAlertMenuOpen()) { <div class="admin-alert-popover" role="dialog" aria-label="Operational alerts"><header><div><strong>Operational attention</strong><small>Counts from currently loaded admin records</small></div><button type="button" aria-label="Close alerts" (click)="adminAlertMenuOpen.set(false)">×</button></header>@if (adminLoading()) { <p class="admin-popover-empty">Refreshing NOVA records…</p> } @else if (adminAlertItems().length) { @for (item of adminAlertItems(); track item.section + item.label) { <button class="admin-alert-row" type="button" (click)="openAdminAlert(item)"><span class="admin-alert-row-count">{{ item.count }}</span><span><strong>{{ item.label }}</strong><small>{{ item.detail }}</small></span><span aria-hidden="true">↗</span></button> } } @else { <p class="admin-popover-empty">No operational alerts in the loaded records.</p> }</div> }
+            </div>
+            <button class="admin-toolbar-icon-button admin-theme-trigger" type="button" [attr.aria-label]="adminDarkMode() ? 'Switch to light theme' : 'Switch to dark theme'" (click)="toggleAdminTheme()"><span aria-hidden="true">{{ adminDarkMode() ? '☼' : '◐' }}</span><span class="admin-toolbar-action-label">{{ adminDarkMode() ? 'Light' : 'Dark' }}</span></button>
+            @if (api.session(); as current) {
+              <div class="admin-profile-control">
+                <button class="admin-profile-trigger" type="button" aria-haspopup="menu" [attr.aria-expanded]="adminProfileMenuOpen()" (click)="adminProfileMenuOpen.set(!adminProfileMenuOpen())"><span class="admin-profile-avatar">{{ current.user.displayName.slice(0, 1) || 'A' }}</span><span class="admin-profile-name">{{ current.user.displayName }}</span><span class="admin-profile-chevron" aria-hidden="true">⌄</span></button>
+                @if (adminProfileMenuOpen()) { <div class="admin-profile-popover" role="menu"><div class="admin-profile-details"><strong>{{ current.user.displayName }}</strong><small>{{ current.user.email }}</small><span>Administrator</span></div><button type="button" role="menuitem" (click)="scrollToAdminSection('admin-accounts')">Manage accounts</button><button class="admin-profile-logout" type="button" role="menuitem" (click)="logout()">Log out</button></div> }
+              </div>
+            }
+            <button class="admin-portal-button storefront-return" type="button" aria-label="Return to storefront" (click)="returnToStorefront()"><span aria-hidden="true">↩</span><span class="admin-storefront-label">Storefront</span></button>
+          </div>
+        } @else {
+          <button class="admin-portal-brand" type="button" aria-label="NOVA Control Center"><span class="brand-mark">n</span><span><strong>NOVA</strong><small>CONTROL CENTER</small></span></button>
+          <div class="admin-portal-actions"><button class="admin-portal-button storefront-return" type="button" (click)="returnToStorefront()">Back to storefront</button></div>
+        }
+      </header>
+    } @else {
+    <header class="topbar">
+      <div class="top-actions">
+        <button class="mobile-brand" type="button" (click)="setView('discover')" aria-label="NOVA home"><span class="wordmark-text">nova<span class="wordmark-period">.</span></span></button>
+        <div class="delivery-block">
+          <div class="delivery-promise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.3 2.8 5.7 13h5l-.7 8.2L18.3 10h-5.1z" /></svg><strong>Delivery in minutes*</strong></div>
+          <button class="location-chip" type="button" (click)="openLocationSelector()" aria-label="Set shopping area">
+            <span class="location-pin" aria-hidden="true">⌖</span><span><small>Select location</small><strong>{{ shoppingAreaLabel() }}</strong></span><span class="location-chevron" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+        <form class="search-box" (ngSubmit)="search()">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input aria-label="Search products" list="nova-search-suggestions" [ngModel]="query()" (ngModelChange)="query.set($event)" name="q" placeholder="Search products, brands and categories...">
+          <datalist id="nova-search-suggestions">
+            @for (recent of recentSearches(); track recent) { <option [value]="recent"></option> }
+            @for (brand of brands(); track brand.id) { <option [value]="brand.name"></option> }
+            @for (item of categories(); track item.id) { <option [value]="item.name"></option> }
+            @for (product of products(); track product.id) { <option [value]="product.name"></option> }
+          </datalist>
+          @if (query()) { <button class="clear-search" type="button" aria-label="Clear search" (click)="query.set('')">×</button> }
+          <kbd>⌘ K</kbd>
+        </form>
+        <button class="storefront-theme-toggle" type="button" (click)="cycleStorefrontTheme()" [attr.aria-label]="storefrontThemeSwitchLabel()" [attr.title]="storefrontThemeSwitchLabel()">
+          <span class="theme-toggle-icon" aria-hidden="true">{{ storefrontDarkMode() ? '☾' : '☼' }}</span>
+          <span class="theme-toggle-label">{{ storefrontThemeLabel() }}</span>
+        </button>
+        <div class="storefront-more-control">
+          <button class="storefront-more-trigger" type="button" aria-controls="storefront-more-menu" [attr.aria-expanded]="storefrontMoreOpen()" (click)="storefrontMoreOpen.update(open => !open)"><span aria-hidden="true">☰</span><span>More</span></button>
+          @if (storefrontMoreOpen()) {
+            <nav class="storefront-more-menu" id="storefront-more-menu" aria-label="More shopping pages">
+              <span class="storefront-more-heading">YOUR NOVA SPACE</span>
+              <button type="button" (click)="setView('saved'); storefrontMoreOpen.set(false)"><span aria-hidden="true">♡</span><span>Saved for later</span>@if (api.saved().length) { <small>{{ api.saved().length }}</small> }</button>
+              <button type="button" (click)="setView('compare'); storefrontMoreOpen.set(false)"><span aria-hidden="true">⇄</span><span>Compare products</span>@if (api.compare().length) { <small>{{ api.compare().length }}</small> }</button>
+              <button type="button" (click)="setView('budget'); storefrontMoreOpen.set(false)"><span aria-hidden="true">◉</span><span>Budget planner</span></button>
+              <button type="button" (click)="setView('social'); storefrontMoreOpen.set(false)"><span aria-hidden="true">♧</span><span>Shop together</span></button>
+              <button type="button" (click)="setView('activity'); storefrontMoreOpen.set(false)"><span aria-hidden="true">♢</span><span>Alerts & activity</span>@if (unreadCount()) { <small>{{ unreadCount() }}</small> }</button>
+              <button type="button" (click)="setView('advisor'); storefrontMoreOpen.set(false)"><span aria-hidden="true">✦</span><span>Ask NOVA</span></button>
+              <button type="button" (click)="setView('account'); storefrontMoreOpen.set(false)"><span aria-hidden="true">◎</span><span>My account</span></button>
+              <button type="button" (click)="storefrontMoreOpen.set(false); openAdminPortal()"><span aria-hidden="true">▣</span><span>Admin center</span></button>
+            </nav>
+          }
+        </div>
+        @if (api.session()) { <button class="icon-button activity-button" type="button" (click)="setView('activity')" aria-label="Open alerts and activity">♢ @if (unreadCount()) { <i>{{ unreadCount() }}</i> }</button> }
+        <button class="icon-button bag-button storefront-action cart-action" type="button" (click)="setView('cart')" aria-label="Open shopping cart">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h3l2.4 14.1a2.5 2.5 0 0 0 2.5 2.1h11.9a2.5 2.5 0 0 0 2.4-1.9L29 11H8"/><circle cx="13" cy="27" r="1.5"/><circle cx="24" cy="27" r="1.5"/></svg>
+          <span class="header-action-label">Cart</span>@if (bagCount()) { <i>{{ bagCount() }}</i> }
+        </button>
+        @if (api.session(); as current) {
+          <button class="header-account-button storefront-action" type="button" aria-label="Open account" (click)="setView('account')"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="12" r="4"/><path d="M7.8 24a9 9 0 0 1 16.4 0"/></svg><span class="header-action-label">Account</span></button>
+          <button class="header-auth-button signout-button" type="button" (click)="logout()">Log out</button>
+        } @else {
+          <button class="header-auth-button login-button storefront-action" type="button" (click)="openLogin()" aria-label="Log in"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12"/><circle cx="16" cy="12" r="4"/><path d="M7.8 24a9 9 0 0 1 16.4 0"/></svg><span class="header-action-label">Login</span></button>
+        }
+      </div>
+    </header>
+    }
+
+    <nav class="storefront-primary-nav" aria-label="Shop by category">
+      @for (item of storefrontNavItems; track item.label) {
+        <button type="button" [class.active]="isStorefrontNavItemActive(item)" [attr.aria-current]="isStorefrontNavItemActive(item) ? 'page' : null" (click)="selectStorefrontNavItem(item)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            @switch (item.icon) {
+              @case ('all') { <path d="M5 8.5h14l1 12H4zM9 8.5V6a3 3 0 0 1 6 0v2.5"/><path d="m9.1 13.2 2.9 2.5 2.9-2.5"/> }
+              @case ('home') { <path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/> }
+              @case ('toys') { <path d="M8 5.5 10 3h4l2 2.5 3 1.2a3 3 0 0 1 2 2.8v6.2a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V9.5a3 3 0 0 1 2-2.8z"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/><path d="M9 16c1.8 1.2 4.2 1.2 6 0"/> }
+              @case ('fresh') { <path d="M12 21c-4.5-2.1-7-5.1-7-9.1A5.2 5.2 0 0 1 12 7a5.2 5.2 0 0 1 7 4.9c0 4-2.5 7-7 9.1Z"/><path d="M12 7c-.2-2 1.1-3.5 3.8-4"/> }
+              @case ('electronics') { <path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 13h3v7H6a2 2 0 0 1-2-2zM20 13h-3v7h1a2 2 0 0 0 2-2z"/> }
+              @case ('mobiles') { <rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10 5h4M11 18.5h2"/> }
+              @case ('beauty') { <path d="M9 3h6v4H9zM8 7h8l1 14H7z"/><path d="M10 11h4"/> }
+              @case ('fashion') { <path d="m8 4 4 2 4-2 5 3-2 4-3-1v11H8V10l-3 1-2-4z"/><path d="M9 4a3 3 0 0 0 6 0"/> }
+              @case ('pharmacy') { <path d="M8 3h8v5H8zM6 8h12v13H6z"/><path d="M12 11v7M8.5 14.5h7"/> }
+            }
+          </svg>
+          <span>{{ item.label }}</span>
+        </button>
+      }
+    </nav>
+    <div class="page-content" [class.beauty-full-width]="activeView() === 'discover' && category() === 'beauty-cosmetics' && !beautyBrandPageSlug() && !adminPortalMode()">
+      @if (activeView() === 'discover' && !adminPortalMode() && !category() && !brandFilter() && !collectionPage()) {
+        <nova-storefront-home [groups]="categoryGroups()" [brands]="brands()" [selectedBrand]="brandFilter()" [campaigns]="homepageCampaigns()"
+          [showExtras]="false" (categorySelected)="selectCategory($event)"
+          (brandSelected)="searchBrand($event)" (advisorSelected)="setView('advisor')"
+          (productSelected)="openProduct($event)" (addToCart)="api.addToCart($event)"></nova-storefront-home>
+      }
+
+      @if (collectionPage()) { <router-outlet></router-outlet> }
+
+      @if (activeView() === 'discover' && beautyBrandDirectoryOpen()) {
+        <section class="beauty-brands-directory" aria-labelledby="beauty-brands-directory-title">
+          <header class="beauty-directory-topbar"><button type="button" aria-label="Back to NOVA storefront" (click)="returnToStorefront()"><span aria-hidden="true">←</span><strong id="beauty-brands-directory-title">All Beauty Brands</strong></button></header>
+          <section class="beauty-directory-banner"><h1>Find your beauty favourites.</h1><p>Discover a world of beauty brands</p></section>
+          <label class="beauty-directory-search"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search brands" placeholder="Search brands..." [ngModel]="beautyDirectorySearch()" (ngModelChange)="beautyDirectorySearch.set($event)"></label>
+          <nav class="beauty-directory-tabs" aria-label="Filter beauty brands">
+            @for (tab of beautyDirectoryTabs; track tab) { <button type="button" [class.active]="beautyDirectoryCategory() === tab" (click)="beautyDirectoryCategory.set(tab)">{{ tab }}</button> }
+          </nav>
+          <nav class="beauty-directory-alphabet" aria-label="Jump to brand initial">
+            @for (letter of beautyDirectoryLetters; track letter) { <button type="button" [disabled]="!beautyDirectoryHasLetter(letter)" (click)="scrollToBeautyLetter(letter)">{{ letter }}</button> }
+          </nav>
+          @if (!beautyDirectoryGroups().length) { <div class="beauty-directory-empty"><strong>No brands found</strong><span>Try another name or category.</span></div> }
+          @for (group of beautyDirectoryGroups(); track group.letter) {
+            <section class="beauty-brand-letter-group" [id]="'beauty-brand-letter-' + group.letter" [attr.aria-labelledby]="'beauty-letter-heading-' + group.letter">
+              <h2 [id]="'beauty-letter-heading-' + group.letter">{{ group.letter }}</h2>
+              <div class="beauty-directory-grid">
+                @for (brand of group.brands; track brand.slug) {
+                  <button type="button" class="beauty-directory-card" [attr.data-logo-style]="brand.style" [attr.aria-label]="'Shop ' + brand.brand" (click)="openBeautyBrand(brand.slug)">
+                    <span class="beauty-directory-art">@if (beautyBrandLogo(brand)) { <img novaImageFallback [src]="beautyBrandLogo(brand)" [alt]="brand.brand + ' logo'" loading="lazy" decoding="async"> } @else { <strong>{{ brand.monogram }}</strong> }</span>
+                  </button>
+                }
+              </div>
+            </section>
+          }
+          <p class="beauty-directory-endnote">Continue alphabetically through Z</p>
+        </section>
+      } @else if (activeView() === 'discover' && beautyBrandPageSlug()) {
+        @if (selectedBeautyBrand(); as brand) {
+          @if (brand.slug === 'swiss-beauty') {
+            <section class="swiss-beauty-page" aria-labelledby="swiss-collection-title">
+              <div class="swiss-sale-strip">Get FLAT 30% OFF + 30% Cashback on orders worth ₹999! Use Code: SAVE30 at checkout - Shop Now</div>
+              <header class="swiss-brand-header">
+                <div class="swiss-brand-header-main">
+                  <button class="swiss-back-button" type="button" aria-label="Back to Beauty" (click)="returnToBeauty()">‹</button>
+                  <a class="swiss-brand-wordmark" href="https://swissbeauty.in" target="_blank" rel="noopener noreferrer" aria-label="Swiss Beauty official website">SWISS BEAUTY</a>
+                  <span class="swiss-header-spacer"></span>
+                  <button class="swiss-header-icon" type="button" aria-label="Saved items" (click)="setView('saved')">♡</button>
+                  <button class="swiss-header-icon swiss-bag-icon" type="button" aria-label="Open shopping bag" (click)="setView('cart')">♧<small>{{ bagCount() }}</small></button>
+                </div>
+                <label class="swiss-search-box"><span aria-hidden="true">⌕</span><input type="search" aria-label="Search Swiss Beauty products" placeholder="Search For Foundation" [ngModel]="swissSearch()" (ngModelChange)="swissSearch.set($event)"><button type="button" aria-label="Clear search" (click)="swissSearch.set('')">×</button></label>
+                <nav class="swiss-brand-nav" aria-label="Swiss Beauty categories">
+                  <a href="https://swissbeauty.in/collections/face" target="_blank" rel="noopener noreferrer">FACE</a><a href="https://swissbeauty.in/collections/eye" target="_blank" rel="noopener noreferrer">EYE</a><a href="https://swissbeauty.in/collections/lips" target="_blank" rel="noopener noreferrer">LIPS</a><a href="https://swissbeauty.in/collections/nail-polish" target="_blank" rel="noopener noreferrer">NAIL</a><a href="https://swissbeauty.in/collections/brushes-tools" target="_blank" rel="noopener noreferrer">BRUSHES &amp; TOOLS</a><a href="https://swissbeauty.in/collections/skincare" target="_blank" rel="noopener noreferrer">SKIN CARE</a>
+                </nav>
+              </header>
+              <a class="swiss-promo-banner" href="https://swissbeauty.in/collections/save30" target="_blank" rel="noopener noreferrer" aria-label="Shop Swiss Beauty sale"><img novaImageFallback src="https://swissbeauty.in/cdn/shop/files/1800x600_73_c75060dd-d2e2-472b-8091-4774c60f249d.jpg?v=1793619396&amp;width=1800" alt="Swiss Beauty sale offer" fetchpriority="high"></a>
+              <h1 id="swiss-collection-title" class="swiss-visually-hidden">Swiss Beauty Foundation</h1>
+              <div class="swiss-collection-layout">
+                <aside class="swiss-filters" aria-label="Filter products">
+                  <button type="button" class="swiss-filter-heading" [class.open]="swissExpandedFilter() === 'price'" [attr.aria-expanded]="swissExpandedFilter() === 'price'" (click)="swissExpandedFilter.set(swissExpandedFilter() === 'price' ? '' : 'price')"><span>PRICE</span><span aria-hidden="true">⌄</span></button>
+                  @if (swissExpandedFilter() === 'price') { <div class="swiss-price-filter"><div><span>₹0</span><strong>₹{{ swissMaxPrice() }}</strong></div><input aria-label="Maximum price" type="range" min="0" max="949" step="10" [ngModel]="swissMaxPrice()" (ngModelChange)="swissMaxPrice.set(+$event)"></div> }
+                  @for (filter of swissFilterGroups; track filter.key) {
+                    <button type="button" class="swiss-filter-heading" [class.open]="swissExpandedFilter() === filter.key" [attr.aria-expanded]="swissExpandedFilter() === filter.key" (click)="swissExpandedFilter.set(swissExpandedFilter() === filter.key ? '' : filter.key)"><span>{{ filter.label }}</span><span aria-hidden="true">⌄</span></button>
+                    @if (swissExpandedFilter() === filter.key) {
+                      <div class="swiss-filter-options">
+                        @for (option of filter.options; track option) { <label><input type="checkbox" [checked]="isSwissFilterSelected(filter.key, option)" (change)="toggleSwissFilter(filter.key, option)"><span>{{ option }}</span></label> }
+                      </div>
+                    }
+                  }
+                  <button type="button" class="swiss-reset-button" (click)="resetSwissCollectionFilters()">Reset filters</button>
+                </aside>
+                <main class="swiss-collection-main">
+                  <nav class="swiss-product-categories" aria-label="Face products">
+                    @for (item of swissProductCategories; track item.label) { <a [href]="item.href" [class.selected]="item.selected" target="_blank" rel="noopener noreferrer">{{ item.label }}</a> }
+                  </nav>
+                  <div class="swiss-collection-toolbar"><span>{{ swissStorefrontProducts().length }} ITEMS</span><label>Sort By <select aria-label="Sort Swiss Beauty products" [ngModel]="swissSort()" (ngModelChange)="swissSort.set($event)"><option value="featured">Recommended</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option></select></label></div>
+                  <div class="swiss-product-grid">
+                    @for (product of swissStorefrontProducts(); track product.id) {
+                      <article class="swiss-product-card">
+                        <div class="swiss-product-art"><button type="button" class="swiss-product-image-button" (click)="openProduct(product)"><nova-product-image [product]="product"></nova-product-image></button></div>
+                        <div class="swiss-product-info"><span class="swiss-product-benefit">{{ product.brand }}</span>
+                          <button type="button" class="swiss-product-title" (click)="openProduct(product)">{{ product.name }}</button>
+                          <div class="swiss-product-price"><strong>{{ formatPrice(product.price,product.currency) }}</strong></div>
+                          <nova-product-add [product]="product"></nova-product-add>
+                        </div>
+                      </article>
+                    } @empty { <p class="swiss-no-results">No NOVA products match these filters.</p> }
+                  </div>
+                  @if (products().length < productTotal()) { <button type="button" (click)="loadMoreProducts()" [disabled]="loadingMore()">Load more</button> }
+                </main>
+              </div>
+              <section class="swiss-collection-copy"><span>SWISS BEAUTY FACE COLLECTION</span><p>Find base products for everyday coverage, soft finishes, and quick touch-ups. Shade range, prices, and availability can change on the official product pages.</p><button type="button" (click)="returnToBeauty()">BACK TO BEAUTY</button></section>
+              <section class="swiss-trust-strip" aria-label="Swiss Beauty product standards"><h2>Reason To Trust</h2><div><span><b>✓</b>PETA<br>Animal Test-Free</span><span><b>◉</b>Alcohol-Free</span><span><b>◇</b>Phthalates-Free</span><span><b>✳</b>Dermatologically<br>Tested</span><span><b>♧</b>Paraben-Free</span></div></section>
+              <footer class="swiss-brand-footer"><div><strong>ABOUT</strong><p>Swiss Beauty makeup for everyday looks.</p></div><div><strong>HELP</strong><a href="https://swissbeauty.in/pages/contact-us" target="_blank" rel="noopener noreferrer">Contact Swiss Beauty</a><a href="https://swissbeauty.in/pages/return-refund-policy" target="_blank" rel="noopener noreferrer">Returns and refunds</a></div><div><strong>SWISS BEAUTY</strong><a href="https://swissbeauty.in" target="_blank" rel="noopener noreferrer">Official website</a><a href="https://swissbeauty.in/collections/face" target="_blank" rel="noopener noreferrer">Face collection</a></div></footer>
+            </section>
+          } @else {
+            <section class="beauty-brand-detail" aria-labelledby="beauty-brand-detail-title">
+              <nav class="beauty-brand-breadcrumb" aria-label="Breadcrumb"><button type="button" (click)="returnToBeauty()">Beauty &amp; Cosmetics</button><span aria-hidden="true">›</span><strong>{{ brand.brand }}</strong></nav>
+              <div class="beauty-detail-hero" [attr.data-logo-style]="brand.style">
+                @if (brand.image) { <img novaImageFallback [src]="mediaUrl(brand.image)" [alt]="brand.brand + ' beauty campaign'"> }
+                <div class="beauty-detail-copy"><span class="beauty-logo-lockup"><strong class="beauty-wordmark" [attr.data-logo-style]="brand.style">{{ brand.brand }}</strong></span><span class="section-kicker">BRAND SPOTLIGHT</span><h1 id="beauty-brand-detail-title">{{ brand.brand }}</h1><p>{{ brand.headline }}. Browse the campaign and current products listed in NOVA.</p><button class="beauty-detail-shop" type="button" (click)="scrollToCatalogue()">Shop {{ brand.brand }} <span aria-hidden="true">↓</span></button></div>
+              </div>
+              <div class="beauty-detail-section-heading"><div><span class="section-kicker">BEAUTY EDIT</span><h2>Explore {{ brand.brand }}</h2></div><button type="button" (click)="openBeautyBrandDirectory()">More brands <span aria-hidden="true">→</span></button></div>
+            </section>
+          }
+        } @else {
+          <section class="beauty-brand-detail beauty-brand-not-found"><button type="button" (click)="openBeautyBrandDirectory()">← Browse all brands</button><h1>Brand page unavailable</h1><p>Choose another beauty brand from the directory.</p></section>
+        }
+      }
+
+      @if (activeView() === 'discover' && category() && !beautyBrandPageSlug() && !beautyBrandDirectoryOpen()) {
+        @if (categoryPageCategory(); as pageCategory) {
+          <section class="category-page" [class.beauty-category-page]="pageCategory.slug === 'beauty-cosmetics'" aria-labelledby="category-page-title">
+            @if (pageCategory.slug !== 'beauty-cosmetics') {
+              <nav class="category-page-breadcrumb" aria-label="Breadcrumb">
+                <button type="button" (click)="showAllCategories()">All categories</button>
+                @if (categoryPageParent(); as parent) { <span aria-hidden="true">›</span><button type="button" (click)="selectCategory(parent.slug)">{{ parent.name }}</button> }
+                <span aria-hidden="true">›</span><strong aria-current="page">{{ pageCategory.name }}</strong>
+              </nav>
+              <header class="category-page-heading">
+                <div class="category-heading-copy">
+                  <span class="section-kicker category-heading-kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12c0-5 6-8 15-8 0 9-3 15-9 15-4 0-6-3-6-7Z"/><path d="M5 20c2-5 6-9 12-12"/></svg> SHOP BY CATEGORY</span>
+                  <h1 id="category-page-title">{{ pageCategory.name }}</h1>
+                  <p>Explore products and browse related categories in {{ pageCategory.name }}.</p>
+                  <div class="category-heading-actions">
+                    <button type="button" class="category-heading-cta" (click)="scrollToCatalogue()">View listings <span aria-hidden="true">↓</span></button>
+                    @if (!loading()) { <span class="category-page-count">{{ filteredCatalogProducts().length }} {{ (filteredCatalogProducts()[0]?.id ?? 0) < 0 ? 'previews' : 'listed products' }}</span> }
+                  </div>
+                </div>
+                @let headingArt = categoryArtwork(pageCategory.slug);
+                <div class="category-page-heading-art" aria-hidden="true">
+                  <nova-category-image [imageUrl]="pageCategory.imageUrl || null" [fallbackUrl]="headingArt.fallbackUrl"
+                    [spriteUrl]="headingArt.spriteUrl" [spriteIndex]="headingArt.spriteIndex"></nova-category-image>
+                </div>
+              </header>
+            }
+            @if (pageCategory.slug === 'beauty-cosmetics') {
+              <div id="beauty-top" class="beauty-storefront">
+                <header class="beauty-masthead">
+                  <button class="beauty-masthead-brand" type="button" aria-label="NOVA Beauty home" (click)="scrollToBeautySection('beauty-top')"><strong>NOVA</strong><span>beauty.</span></button>
+                  <form class="beauty-masthead-search" [class.is-open]="beautySearchOpen()" (ngSubmit)="submitBeautySearch()">
+                    @if (beautySearchOpen()) { <input id="beauty-product-search" name="beautySearch" type="search" aria-label="Search beauty products" placeholder="Search beauty favourites" [ngModel]="query()" (ngModelChange)="query.set($event)"> }
+                    <button type="button" aria-label="Search" (click)="beautySearchOpen() ? submitBeautySearch() : focusBeautySearch()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button>
+                  </form>
+                  <div class="beauty-masthead-actions" aria-label="Your account and bag">
+                    <button type="button" aria-label="My account" (click)="setView('account')"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"></path></svg></button>
+                    <button type="button" aria-label="Saved products" (click)="setView('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.4 5.8a5 5 0 0 0-7.1 0L12 7.1l-1.3-1.3a5 5 0 0 0-7.1 7.1l1.3 1.3L12 21l7.1-6.8 1.3-1.3a5 5 0 0 0 0-7.1Z"></path></svg></button>
+                    <button type="button" aria-label="Shopping bag" (click)="setView('cart')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path></svg><i>{{ bagCount() }}</i></button>
+                  </div>
+                </header>
+                <nav class="beauty-section-nav" aria-label="Beauty departments">
+                  <button class="active" type="button" (click)="scrollToBeautySection('beauty-top')">Discover</button>
+                  <button type="button" (click)="setBeautyProductFilter('Makeup')">Makeup</button>
+                  <button type="button" (click)="setBeautyProductFilter('Skincare')">Skincare</button>
+                  <button type="button" (click)="setBeautyProductFilter('Haircare')">Haircare</button>
+                  <button type="button" (click)="scrollToBeautySection('beauty-luxury')">Luxury</button>
+                  <button type="button" (click)="openBeautyBrandDirectory()">All Brands</button>
+                </nav>
+
+                <section id="beauty-hero" class="beauty-editorial-hero" aria-label="The NOVA Beauty Club">
+                  <div class="beauty-editorial-copy"><span>THE NOVA BEAUTY CLUB</span><h2>Good looks. Great brands.</h2><p>Your beauty favourites, all in one place.</p><button type="button" (click)="scrollToCatalogue()">Discover your favourites <span aria-hidden="true">→</span></button></div>
+                  <button class="beauty-editorial-art" type="button" aria-label="Discover NOVA Beauty" (click)="openBeautyHeroCampaign()"><img novaImageFallback [src]="beautyHeroImage()" [alt]="beautyHeroAlt()" fetchpriority="high"></button>
+                </section>
+
+                <section id="beauty-icons" aria-labelledby="beauty-icons-title">
+                  <header class="beauty-reference-heading"><div><h2 id="beauty-icons-title">The Beauty Icons</h2><p>Brands everyone is loving right now</p></div><button type="button" (click)="openBeautyBrandDirectory()">View all →</button></header>
+                  <div class="beauty-icon-grid">
+                    @for (brand of visibleBeautyIconBrands; track brand.slug) { <button class="beauty-icon-card" type="button" [attr.data-brand]="brand.slug" (click)="openBeautyBrand(brand.slug)"><span><img novaImageFallback [src]="beautyBrandLogo(brand)" [alt]="brand.brand + ' logo'" loading="lazy" decoding="async"></span><strong>{{ brand.slug === 'mars' || brand.slug === 'sugar' ? brand.brand.replace(' Cosmetics', '') : brand.brand.replace(' New York', '') }}</strong></button> }
+                  </div>
+                </section>
+
+                <section id="beauty-spotlight" aria-labelledby="beauty-spotlight-title">
+                  <header class="beauty-reference-heading"><div><h2 id="beauty-spotlight-title">Beauty in the Spotlight</h2><p>Meet the brands redefining beauty</p></div></header>
+                  <div class="beauty-spotlight-grid">
+                    <button class="beauty-spotlight-card beauty-spotlight-large" type="button" (click)="openBeautyBrand('swiss-beauty')"><img novaImageFallback src="/assets/beauty-reference/spotlight-swiss.png" alt="Swiss Beauty Shea Butter campaign" loading="lazy" decoding="async"><span><strong>Makeup, your way.</strong><small>Swiss Beauty →</small></span></button>
+                    <button class="beauty-spotlight-card beauty-spotlight-small beauty-spotlight-glow" type="button" (click)="openBeautyBrand('dot-and-key')"><img novaImageFallback src="/assets/beauty-reference/spotlight-dot-key.png" alt="Dot & Key Vitamin C campaign" loading="lazy" decoding="async"><span><strong>Glow getters</strong><small>Dot &amp; Key →</small></span></button>
+                    <button class="beauty-spotlight-card beauty-spotlight-small beauty-spotlight-skin" type="button" (click)="openBeautyBrand('pilgrim')"><img novaImageFallback src="/assets/beauty-reference/spotlight-pilgrim.png" alt="Pilgrim Vitamin C serum campaign" loading="lazy" decoding="async"><span><strong>Your skin deserves more</strong><small>Pilgrim →</small></span></button>
+                  </div>
+                </section>
+
+                <section id="beauty-tribe" aria-labelledby="beauty-tribe-title">
+                  <header class="beauty-reference-heading"><div><h2 id="beauty-tribe-title">Find Your Beauty Tribe</h2></div></header>
+                  <div class="beauty-tribe-grid">
+                    <button type="button" (click)="setBeautyProductFilter('Makeup')"><img novaImageFallback src="/assets/beauty-reference/tribe-makeup.png" alt="Makeup collection" loading="lazy" decoding="async"><strong>Makeup</strong></button>
+                    <button type="button" (click)="setBeautyProductFilter('Skincare')"><img novaImageFallback src="/assets/beauty-reference/tribe-skincare.png" alt="Skincare collection" loading="lazy" decoding="async"><strong>Skincare</strong></button>
+                    <button type="button" (click)="setBeautyProductFilter('Haircare')"><img novaImageFallback src="/assets/beauty-reference/tribe-haircare.png" alt="Haircare collection" loading="lazy" decoding="async"><strong>Haircare</strong></button>
+                    <button type="button" (click)="setBeautyProductFilter('Fragrance')"><img novaImageFallback src="/assets/beauty-reference/tribe-fragrance.png" alt="Fragrance collection" loading="lazy" decoding="async"><strong>Fragrance</strong></button>
+                  </div>
+                </section>
+
+                <section id="beauty-luxury" class="beauty-luxury-edit" aria-labelledby="beauty-luxury-title"><span>THE LUXURY EDIT</span><h2 id="beauty-luxury-title">Beauty without compromise.</h2><button class="beauty-luxury-art" type="button" aria-label="Explore luxury beauty brands" (click)="openBeautyBrandDirectory()"><img novaImageFallback src="/assets/beauty-reference/luxury-flatlay.png" alt="Luxury cosmetics flat-lay" loading="lazy" decoding="async"></button><div><button type="button" (click)="openBeautyBrandDirectory()">CHANEL</button><button type="button" (click)="openBeautyBrandDirectory()">DIOR</button><button type="button" (click)="openBeautyBrand('mac')">M·A·C</button></div></section>
+
+                <section id="beauty-kbeauty" aria-labelledby="beauty-kbeauty-title"><header class="beauty-reference-heading"><div><h2 id="beauty-kbeauty-title">K-Beauty Collection</h2></div></header><div class="beauty-collection-grid">
+                  <button type="button" aria-label="Explore K-Beauty collection" (click)="openBeautyBrand('beauty-of-joseon')"><img novaImageFallback src="/assets/beauty-reference/kbeauty-model-pink.png" alt="Skincare model with pink beauty product" loading="lazy" decoding="async"></button>
+                  <button type="button" aria-label="Explore K-Beauty collection" (click)="openBeautyBrand('cosrx')"><img novaImageFallback src="/assets/beauty-reference/kbeauty-model-white.png" alt="Skincare model with beauty products" loading="lazy" decoding="async"></button>
+                  <button type="button" aria-label="Explore green tea skincare" (click)="openBeautyBrand('nivea')"><img novaImageFallback src="/assets/beauty-reference/kbeauty-green-tea.png" alt="Green Tea Series instant hydration campaign" loading="lazy" decoding="async"></button>
+                </div></section>
+
+                <section id="beauty-homegrown" aria-labelledby="beauty-homegrown-title"><header class="beauty-reference-heading"><div><h2 id="beauty-homegrown-title">Homegrown Heroes</h2></div></header><div class="beauty-homegrown-grid">
+                  <button type="button" aria-label="Explore MARS Candylicious" (click)="openBeautyBrand('mars')"><img novaImageFallback src="/assets/beauty-reference/homegrown-mars.png" alt="MARS Candylicious campaign" loading="lazy" decoding="async"></button>
+                  <button type="button" aria-label="Explore Kay Beauty lip oil" (click)="openBeautyBrand('kay-beauty')"><img novaImageFallback src="/assets/beauty-reference/homegrown-kay.png" alt="Kay Beauty Hydrating Lip Oil campaign" loading="lazy" decoding="async"></button>
+                </div></section>
+              </div>
+            } @else if (categoryPageSubcategories().length) {
+              <section class="category-page-links" aria-label="Subcategories">
+                <h2>Explore subcategories</h2>
+                <div>@for (subcategory of categoryPageSubcategories(); track subcategory.id) {
+                  @let art = categoryArtwork(subcategory.slug);
+                  <button type="button" (click)="selectCategory(subcategory.slug)">
+                    <span class="category-link-art" aria-hidden="true"><nova-category-image [imageUrl]="subcategory.imageUrl || null" [fallbackUrl]="art.fallbackUrl" [spriteUrl]="art.spriteUrl" [spriteIndex]="art.spriteIndex"></nova-category-image></span>
+                    <span>{{ subcategory.name }}</span><span aria-hidden="true">→</span>
+                  </button>
+                }</div>
+              </section>
+            } @else if (categoryPageParent(); as parent) {
+              @if (categoryPageSiblings().length) {
+                <section class="category-page-links" aria-label="Related categories">
+                  <h2>More in {{ parent.name }}</h2>
+                  <div>@for (sibling of categoryPageSiblings(); track sibling.id) {
+                    @let art = categoryArtwork(sibling.slug);
+                    <button type="button" (click)="selectCategory(sibling.slug)">
+                      <span class="category-link-art" aria-hidden="true"><nova-category-image [imageUrl]="sibling.imageUrl || null" [fallbackUrl]="art.fallbackUrl" [spriteUrl]="art.spriteUrl" [spriteIndex]="art.spriteIndex"></nova-category-image></span>
+                      <span>{{ sibling.name }}</span><span aria-hidden="true">→</span>
+                    </button>
+                  }</div>
+                </section>
+              }
+            }
+          </section>
+        } @else {
+          <section class="category-page category-page-missing"><span class="section-kicker">SHOP BY CATEGORY</span><h1>Category unavailable</h1><p>This category may have been removed or is no longer active.</p><button class="primary-button" type="button" (click)="showAllCategories()">Browse all categories</button></section>
+        }
+      }
+
+      @if (activeView() === 'discover' && api.session() && !category()) {
+        <section class="personalized-recommendations"><header><div><span class="section-kicker">{{ recommendations()?.personalized ? 'FOR YOUR INTERESTS' : 'A PLACE TO START' }}</span><h2>{{ recommendations()?.personalized ? 'Picked around you' : 'A few places to start' }}</h2><p>{{ recommendations()?.reason ?? 'Loading suggestions from the current catalogue.' }}</p></div><button class="outline-button" type="button" (click)="setView('account')">Set interests</button></header>
+          @if (recommendationsLoading()) { <p class="activity-empty">Updating your suggestions…</p> }
+          @else if (recommendations(); as result) { <div class="personalized-grid">@for (product of result.products; track product.id) { <article><button class="personalized-product" type="button" (click)="openProduct(product)"><div class="product-art" [attr.data-tone]="product.imageTone">@if (product.imageUrl) { <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image> @if (product.imageIllustrative) { <small class="image-provenance-label illustrative">Illustrative image</small> } @else if (!product.imageVerified) { <small class="image-provenance-label">Image source not verified</small> } @else { <small class="image-provenance-label">Operator-marked product image</small> } } @else { <span>{{ iconFor(product.category) }}</span><small>Illustrative placeholder</small> }</div><small class="product-brand">{{ product.brand }} · {{ product.category | titlecase }}</small><strong>{{ product.name }}</strong><span class="personalized-price">{{ formatPrice(product.price, product.currency) }} · sample price</span></button><button class="personalized-save" type="button" (click)="api.addToCart(product)">Add to bag</button></article> }</div> }
+        </section>
+      }
+
+      <section id="catalogue-section" class="catalog-section" [hidden]="(activeView() === 'discover' && !adminPortalMode() && !category() && !brandFilter()) || (activeView() === 'discover' && beautyBrandDirectoryOpen())" [class.compact-section]="activeView() !== 'discover'" [class.quick-home-catalog]="activeView() === 'discover' && !adminPortalMode() && !category() && !brandFilter()" [class.admin-portal-content]="adminPortalMode()" [class.swiss-brand-catalog-hidden]="activeView() === 'discover' && beautyBrandPageSlug() === 'swiss-beauty'">
+        <div class="section-heading">
+          <div>
+            <div class="section-kicker">{{ adminPortalMode() ? 'NOVA CONTROL CENTER' : activeView() === 'discover' ? (category() ? (category() === 'beauty-cosmetics' ? 'THE BEAUTY COLLECTION' : 'SHOP BY CATEGORY') : 'THE GOOD STUFF') : 'YOUR COLLECTION' }}</div>
+            <h2>{{ category() === 'beauty-cosmetics' ? 'Your Next Beauty Favourites' : selectedCategoryName() || (activeView() === 'discover' ? (brandFilter() || 'Popular picks') : titleForView()) }}</h2>
+            <p class="section-subtitle">
+              @if (adminPortalMode()) { @if (isAdmin()) { Manage storefront data and customer operations. } @else { Sign in with an administrator account to continue. } }
+              @else if (activeView() === 'discover' && category() === 'beauty-cosmetics') { Explore makeup, skincare and everyday beauty essentials. }
+              @else if (activeView() === 'discover' && category()) { Browse current listings in {{ selectedCategoryName() }}. Prices and details are shown as listed in the NOVA catalogue. }
+              @else if (activeView() === 'discover') { Thoughtful finds, with the details up front. }
+              @else if (activeView() === 'saved') { @if (api.session()) { Saved items are kept with your account. } @else { Saved items stay on this device in this build. } }
+              @else if (activeView() === 'compare') { A side-by-side look at the details listed in this demo catalogue. }
+              @else if (activeView() === 'cart') { @if (api.session()) { Your account bag and order total are calculated by NOVA. } @else { Your guest bag stays on this device until you sign in. } }
+              @else if (activeView() === 'orders') { Your demo order records, with no payment processing. }
+              @else if (activeView() === 'budget') { Plan around current catalogue prices; taxes and shipping are excluded. }
+              @else if (activeView() === 'account') { Sign in to your NOVA demo account or create one. }
+            </p>
+          </div>
+          @if (activeView() === 'discover') {
+            <div class="view-controls">
+              <label class="sort-control"><span>Sort by</span>
+                <select [ngModel]="sort()" (ngModelChange)="sort.set($event); loadProducts()" aria-label="Sort products">
+                  <option value="relevance">For you</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option>
+                </select>
+              </label>
+              <button class="filter-button" type="button" [attr.aria-expanded]="filtersExpanded()" (click)="filtersExpanded.update(value => !value)"><span>☷</span> Filters</button>
+              <button class="filter-button" type="button" (click)="resetCatalogFilters()">Reset</button>
+            </div>
+          }
+        </div>
+
+        @if (activeView() === 'discover' && category() === 'beauty-cosmetics' && !beautyBrandPageSlug() && !beautyBrandDirectoryOpen()) {
+          <nav class="category-pills beauty-product-tabs" aria-label="Filter beauty products">
+            @for (tab of beautyProductTabs; track tab) { <button type="button" class="category-pill" [class.selected]="beautyProductFilter() === tab" (click)="setBeautyProductFilter(tab)">{{ tab }}</button> }
+          </nav>
+          <div class="beauty-catalog-meta"><span>{{ beautyReferenceProducts().length }} products</span><label><select [ngModel]="sort()" (ngModelChange)="setBeautySort($event)" aria-label="Sort beauty products"><option value="relevance">Recommended</option><option value="price-asc">Price: low to high</option><option value="price-desc">Price: high to low</option><option value="name">Name</option></select></label></div>
+        }
+
+        @if (activeView() === 'discover' && filtersExpanded()) {
+          <div class="catalog-filters" aria-label="Filter catalogue">
+            <label><span>Brand</span><select [ngModel]="brandFilter()" (ngModelChange)="setBrandFilter($event)"><option value="">All brands</option>@for (brand of brands(); track brand.id) { <option [value]="brand.name">{{ brand.name }}</option> }</select></label>
+            <label><span>Maximum price (₹)</span><input type="number" min="0" step="100" placeholder="Any price" [ngModel]="maxPriceFilter()" (ngModelChange)="maxPriceFilter.set($event === '' ? null : +$event)"></label>
+            <label><span>Minimum rating</span><select [ngModel]="minRatingFilter()" (ngModelChange)="minRatingFilter.set($event === '' ? null : +$event)"><option value="">Any rating</option><option value="4">4★ and up</option><option value="3">3★ and up</option></select></label>
+            <label class="stock-filter"><input type="checkbox" [ngModel]="inStockOnly()" (ngModelChange)="inStockOnly.set($event)"><span>In stock only</span></label>
+          </div>
+        }
+
+        @if (loading() && (activeView() === 'discover' || activeView() === 'saved' || activeView() === 'compare')) {
+          <div class="loading-grid" aria-label="Loading catalogue">@for (slot of [1,2,3,4]; track slot) { <div class="skeleton-card"></div> }</div>
+        } @else if (error() && (activeView() === 'discover' || activeView() === 'saved' || activeView() === 'compare')) {
+          <div class="state-card error-state"><span class="state-icon">↻</span><h3>We couldn't reach the catalogue</h3><p>{{ error() }}</p><button class="primary-button" type="button" (click)="loadProducts()">Try again</button></div>
+        } @else if (activeView() === 'cart') {
+          @if (api.cart().length) {
+            <div class="cart-layout">
+              <section class="cart-lines" aria-label="Bag items">
+                <header class="cart-items-heading">
+                  <div><span class="cart-kicker">YOUR ITEMS</span><h2>Bag items <small>{{ bagCount() }}</small></h2></div>
+                  <button class="cart-continue" type="button" (click)="setView('discover')">Continue shopping <span aria-hidden="true">↗</span></button>
+                </header>
+                @for (line of api.cart(); track line.product.slug) {
+                  <article class="cart-line">
+                    <div class="cart-product-image">
+                      @if (line.product.imageUrl) { <nova-product-image [product]="line.product" [altText]="line.product.imageAltText || line.product.name"></nova-product-image> }
+                      @else { <span aria-label="No product image">{{ iconFor(line.product.category) }}</span> }
+                    </div>
+                    <div class="cart-product">
+                      <span class="product-brand">{{ line.product.brand }}</span>
+                      <button type="button" class="cart-product-title" (click)="openProduct(line.product)">{{ line.product.name }}</button>
+                      @if (line.product.demoRecord) { <small class="cart-item-note">Sample listing</small> }
+                      <span class="cart-unit-price">{{ formatPrice(line.product.price, line.product.currency) }} each</span>
+                    </div>
+                    <div class="cart-line-actions">
+                      <div class="quantity-control" aria-label="Item quantity">
+                        <button type="button" (click)="api.changeQuantity(line.product.slug, -1)" [attr.aria-label]="'Decrease quantity of ' + line.product.name">−</button>
+                        <span aria-live="polite">{{ line.quantity }}</span>
+                        <button type="button" (click)="api.changeQuantity(line.product.slug, 1)" [attr.aria-label]="'Increase quantity of ' + line.product.name">+</button>
+                      </div>
+                      <strong class="line-price">{{ formatPrice(line.product.price * line.quantity, line.product.currency) }}</strong>
+                      <button class="remove-button" type="button" (click)="api.removeFromCart(line.product.slug)" [attr.aria-label]="'Remove ' + line.product.name">Remove</button>
+                    </div>
+                  </article>
+                }
+              </section>
+              <div class="cart-checkout">
+                <section class="summary-card" aria-label="Bag summary">
+                  <span class="section-kicker">BAG SUMMARY</span>
+                  <h2>Order summary</h2>
+                  <div class="summary-row"><span>Items ({{ bagCount() }})</span><strong>{{ formatPrice(subtotal()) }}</strong></div>
+                  <div class="summary-row muted-row"><span>Shipping / taxes</span><span>Not included</span></div>
+                  <div class="summary-total"><span>Subtotal</span><strong>{{ formatPrice(subtotal()) }}</strong></div>
+                  @if (api.cartMessage()) { <p class="cart-error" role="alert">{{ api.cartMessage() }}</p> }
+                  @if (!api.session()) {
+                    <p class="summary-note">Your guest bag is saved on this device. Sign in to create an order.</p>
+                    <button class="primary-button full-button" type="button" (click)="setView('account')">Sign in to continue</button>
+                  }
+                </section>
+                @if (api.session()) {
+                  <form class="shipping-form cart-delivery-card" (ngSubmit)="placeOrder()">
+                    <div class="cart-delivery-heading"><span class="cart-kicker">CHECKOUT</span><h2>Delivery details</h2><p>Enter the address for this order.</p></div>
+                    @if (addresses().length) {
+                      <label><span>Use a saved address</span><select name="savedAddress" [ngModel]="selectedAddressId()" (ngModelChange)="useAddress($event ? +$event : null)"><option [ngValue]="null">Enter another address</option>@for (address of addresses(); track address.id) { <option [ngValue]="address.id">{{ address.recipientName }} · {{ address.city }}{{ address.isDefault ? ' · default' : '' }}</option> }</select></label>
+                    }
+                    <label><span>Name</span><input name="recipientName" required maxlength="120" autocomplete="name" [ngModel]="recipientName()" (ngModelChange)="recipientName.set($event)"></label>
+                    <label><span>Address</span><input name="line1" required maxlength="220" autocomplete="street-address" [ngModel]="shippingLine1()" (ngModelChange)="shippingLine1.set($event)"></label>
+                    <label><span>Apartment / unit (optional)</span><input name="line2" maxlength="220" autocomplete="address-line2" [ngModel]="shippingLine2()" (ngModelChange)="shippingLine2.set($event)"></label>
+                    <div class="shipping-grid">
+                      <label><span>City</span><input name="city" required maxlength="120" autocomplete="address-level2" [ngModel]="shippingCity()" (ngModelChange)="shippingCity.set($event)"></label>
+                      <label><span>State / region</span><input name="region" required maxlength="120" autocomplete="address-level1" [ngModel]="shippingRegion()" (ngModelChange)="shippingRegion.set($event)"></label>
+                      <label><span>Postal code</span><input name="postalCode" required maxlength="20" autocomplete="postal-code" [ngModel]="shippingPostalCode()" (ngModelChange)="shippingPostalCode.set($event)"></label>
+                      <label><span>Country code</span><input name="country" required minlength="2" maxlength="2" autocomplete="country" [ngModel]="shippingCountry()" (ngModelChange)="shippingCountry.set($event)"></label>
+                    </div>
+                    @if (orderError()) { <p class="cart-error" role="alert">{{ orderError() }}</p> }
+                    @if (hasBeautyPreviewItems()) { <p class="cart-error" role="status">Preview items cannot be ordered. Remove them before placing an order.</p> }
+                    <p class="summary-note">Creates an order record using current server-side catalogue prices. No payment, tax or shipping charge is processed.</p>
+                    <button class="primary-button full-button" type="submit" [disabled]="orderBusy() || hasBeautyPreviewItems()">{{ orderBusy() ? 'Saving order…' : 'Place order · no payment' }}</button>
+                  </form>
+                }
+              </div>
+            </div>
+          } @else { <div class="state-card cart-empty-state"><span class="state-icon" aria-hidden="true">▱</span><h3>Your bag is empty</h3><p>Explore the catalogue and add something you like.</p><button class="primary-button" type="button" (click)="setView('discover')">Browse the catalogue</button></div> }
+        } @else if (activeView() === 'compare') {
+          @if (visibleProducts().length) {
+            <div class="compare-table-wrap"><table class="compare-table"><thead><tr><th>Details</th>@for (product of visibleProducts(); track product.slug) { <th><div class="compare-head"><div class="product-art compare-art" [attr.data-tone]="product.imageTone">@if (product.imageUrl) { <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image> @if (product.imageIllustrative) { <small class="image-provenance-label illustrative">Illustrative image</small> } @else if (!product.imageVerified) { <small class="image-provenance-label">Image source not verified</small> } @else { <small class="image-provenance-label">Operator-marked product image</small> } } @else { <span>{{ iconFor(product.category) }}</span> }</div><div><small>{{ product.brand }}</small><strong>{{ product.name }}</strong></div><button type="button" (click)="toggleComparedProduct(product.slug)" aria-label="Remove from comparison">×</button></div></th> }</tr></thead><tbody><tr><th>Sample price</th>@for (product of visibleProducts(); track product.slug) { <td>{{ formatPrice(product.price, product.currency) }}</td> }</tr><tr><th>Category</th>@for (product of visibleProducts(); track product.slug) { <td>{{ product.category | titlecase }}</td> }</tr><tr><th>Listed features</th>@for (product of visibleProducts(); track product.slug) { <td>{{ product.featureSummary || 'Not available in demo catalogue' }}</td> }</tr><tr><th>Rating / reviews</th>@for (product of visibleProducts(); track product.slug) { <td>{{ product.ratingAverage ? product.ratingAverage + ' · ' + product.reviewCount + ' reviews' : 'No review data provided' }}</td> }</tr><tr><th>Availability</th>@for (product of visibleProducts(); track product.slug) { <td>{{ product.inStock ? 'Listed in stock (demo)' : 'Not listed in stock' }}</td> }</tr></tbody></table></div>
+            <p class="compare-disclaimer">Comparison uses only fields present in the demo catalogue. No missing product detail is inferred.</p>
+            @if (comparisonSharedProducts()) { <p class="review-success" role="status">You are viewing a shared comparison snapshot. Listed details are captured from when the link was created.</p> }
+            @if (visibleProducts().length >= 2) { @if (api.session()) { <div class="comparison-share-actions"><button class="outline-button" type="button" [disabled]="comparisonShareBusy()" (click)="createComparisonShare()">{{ comparisonShareBusy() ? 'Creating link…' : 'Share comparison' }}</button>@if (comparisonShareUrl()) { <input aria-label="Comparison share link" readonly [value]="comparisonShareUrl()"><button class="outline-button" type="button" (click)="copyComparisonShare()">Copy</button><button class="outline-button" type="button" [disabled]="comparisonShareBusy()" (click)="revokeComparisonShare()">Revoke</button> }</div> } @else { <p class="compare-disclaimer">Sign in to create an expiring comparison link.</p> } }
+            @if (comparisonShareLinks().length) { <section class="comparison-share-list" aria-label="Your active comparison links"><h4>Your active links</h4>@for (link of comparisonShareLinks(); track link.id) { <div><span>Expires {{ link.expiresAt | date:'medium' }}</span><button class="outline-button" type="button" [disabled]="comparisonShareBusy()" (click)="revokeComparisonShare(link.id)">Revoke</button></div> }</section> }
+            @if (visibleProducts().length >= 2) { <form class="compare-ai-form" (ngSubmit)="requestComparisonVerdict()"><label><span>What matters most?</span><input name="comparisonPriorities" maxlength="500" required [ngModel]="comparisonPriorities()" (ngModelChange)="setComparisonPriorities($event)" placeholder="Lower listed price, comfort, compact size…"></label><button class="primary-button" type="submit" [disabled]="comparisonBusy() || !comparisonPriorities().trim()">{{ comparisonBusy() ? 'Comparing…' : 'Get NOVA verdict' }}</button></form><small class="compare-ai-privacy">When OpenAI is configured, these priorities and the selected catalogue details are processed for the verdict. Account details are not sent.</small>
+              @if (comparisonError()) { <p class="cart-error" role="alert">{{ comparisonError() }}</p> }
+              @if (comparisonVerdict(); as verdict) { <article class="compare-verdict"><span class="section-kicker">{{ verdict.modelVersion.startsWith('openai:') ? 'OPENAI ASSISTED' : 'LOCAL COMPARISON' }}</span><h3>{{ verdict.recommendedProductId === null ? 'No clear catalogue match' : 'A possible fit · ' + comparisonProductName(verdict.recommendedProductId) }}</h3><p>{{ verdict.summary }}</p><small>{{ verdict.reason }}</small>@for (limitation of verdict.limitations; track limitation) { <small class="compare-verdict-limit">{{ limitation }}</small> }</article> }
+            }
+          } @else { <div class="state-card"><span class="state-icon">⇄</span><h3>Build a shortlist</h3><p>Select up to four products from Discover to compare their listed details.</p><button class="primary-button" type="button" (click)="setView('discover')">Explore products</button></div> }
+        } @else if (activeView() === 'account') {
+          @if (api.session(); as current) {
+            <nova-account-dashboard (brandSelected)="searchBrand($event)" (browseRequested)="setView('discover')"></nova-account-dashboard>
+          } @else {
+            <div class="auth-layout account-auth-layout"><div class="auth-card"><div class="auth-mark">n</div><span class="section-kicker">NOVA ACCOUNT</span>
+              @if (passwordResetToken()) {
+                <h3>Choose a new password</h3><p>Use at least 12 characters. This link can only be used once.</p>
+                <form (ngSubmit)="completePasswordReset()"><label class="auth-field"><span>New password</span><input type="password" name="newPassword" required minlength="12" maxlength="72" autocomplete="new-password" [ngModel]="passwordResetValue()" (ngModelChange)="passwordResetValue.set($event)"></label>@if (authError()) { <p class="auth-error" role="alert">{{ authError() }}</p> }@if (authNotice()) { <p class="review-success" role="status">{{ authNotice() }}</p> }<button class="primary-button auth-submit" type="submit" [disabled]="emailActionBusy()">{{ emailActionBusy() ? 'Changing password…' : 'Change password' }}</button></form>
+              } @else if (forgotPasswordMode()) {
+                <h3>Reset your password</h3><p>We’ll email a one-time reset link if this account exists.</p><form (ngSubmit)="requestPasswordReset()"><label class="auth-field"><span>Email</span><input type="email" name="resetEmail" required maxlength="254" autocomplete="email" [ngModel]="authEmail()" (ngModelChange)="authEmail.set($event)" placeholder="you@example.com"></label>@if (authNotice()) { <p class="review-success" role="status">{{ authNotice() }}</p> }<button class="primary-button auth-submit" type="submit" [disabled]="emailActionBusy()">{{ emailActionBusy() ? 'Sending…' : 'Send reset link' }}</button></form><p class="auth-switch"><button type="button" (click)="forgotPasswordMode.set(false)">Back to sign in</button></p>
+              } @else {
+                <h3>{{ authMode() === 'register' ? 'Create your account' : 'Welcome back' }}</h3><p>{{ authMode() === 'register' ? 'Keep your shopping space in one place.' : 'Sign in to continue to your NOVA space.' }}</p><form (ngSubmit)="submitAuth()">
+                  @if (authMode() === 'register') { <label class="auth-field"><span>Name</span><input type="text" name="displayName" required minlength="2" maxlength="120" autocomplete="name" [ngModel]="authName()" (ngModelChange)="authName.set($event)" placeholder="Your name"></label> }
+                  <label class="auth-field"><span>Email</span><input type="email" name="email" required maxlength="254" autocomplete="email" [ngModel]="authEmail()" (ngModelChange)="authEmail.set($event)" placeholder="you@example.com"></label>
+                  @if (authMode() === 'register') { <label class="auth-field"><span>Referral code (optional)</span><input name="referralCode" maxlength="24" autocomplete="off" [ngModel]="authReferralCode()" (ngModelChange)="authReferralCode.set($event.toUpperCase())" placeholder="NOVA-…"></label> }
+                  <label class="auth-field"><span>Password</span><input type="password" name="password" required [attr.minlength]="authMode() === 'register' ? 12 : 1" maxlength="72" [autocomplete]="authMode() === 'register' ? 'new-password' : 'current-password'" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" placeholder="{{ authMode() === 'register' ? 'At least 12 characters' : 'Your password' }}"></label>
+                  @if (authError()) { <p class="auth-error" role="alert">{{ authError() }}</p> } @if (authNotice()) { <p class="review-success" role="status">{{ authNotice() }}</p> }
+                  <button class="primary-button auth-submit" type="submit" [disabled]="authBusy()">{{ authBusy() ? 'Please wait…' : authMode() === 'register' ? 'Create account' : 'Sign in' }} <span>↗</span></button>
+                </form>
+                @if (authMode() === 'login') { <div class="auth-recovery-actions"><button type="button" (click)="forgotPasswordMode.set(true)">Forgot password?</button><button type="button" [disabled]="emailActionBusy()" (click)="requestVerificationEmail()">Resend verification email</button></div> }
+                <p class="auth-switch">{{ authMode() === 'register' ? 'Already have an account?' : 'New to NOVA?' }} <button type="button" (click)="setAuthMode(authMode() === 'register' ? 'login' : 'register')">{{ authMode() === 'register' ? 'Sign in' : 'Create an account' }}</button></p>
+              }
+              <p class="auth-hint">Sessions expire after 30 minutes. Verification and reset links require SMTP configuration.</p>
+            </div><div class="auth-art"><img novaImageFallback class="auth-art-people" src="/assets/auth/nova-shoppers.webp" alt=""><p>Everyday shopping,<br>made <em>simpler.</em></p><small>Orders, addresses and preferences in one secure account.</small></div></div>
+          }
+        } @else if (activeView() === 'orders') {
+          @if (!api.session()) {
+            <div class="state-card"><span class="state-icon">◷</span><h3>Sign in to see your orders</h3><p>NOVA keeps order records private to the account that created them.</p><button class="primary-button" type="button" (click)="setView('account')">Sign in</button></div>
+          } @else {
+            @if (latestOrder(); as latest) { <div class="order-success"><span class="success-mark">✓</span><div><strong>Order record saved · {{ latest.orderNumber }}</strong><small>No payment was taken. This is a local demo order.</small></div></div> }
+            @if (orderError()) { <p class="cart-error" role="alert">{{ orderError() }}</p> }
+            @if (ordersLoading()) { <div class="state-card"><span class="state-icon">↻</span><h3>Loading your orders…</h3></div> }
+            @else if (orders().length) {
+              <div class="orders-list">@for (order of orders(); track order.id) { <article class="order-card"><div class="order-head"><div><span class="order-number">{{ order.orderNumber }}</span><small>{{ order.createdAt | date:'medium' }}</small></div><span class="status-chip" [attr.data-status]="order.status">{{ order.status | titlecase }}</span></div><div class="order-items">@for (item of order.items; track $index) { <div><span>{{ item.quantity }} × {{ item.name }}</span><strong>{{ formatPrice(item.lineTotal, order.currency) }}</strong></div> }</div>@if (order.statusHistory.length) { <ol class="order-timeline" aria-label="Order status history">@for (event of order.statusHistory; track $index) { <li><strong>{{ event.status | titlecase }}</strong><small>{{ event.note }}</small><time>{{ event.createdAt | date:'medium' }}</time></li> }</ol> }<div class="order-foot"><span>Order total · shipping/tax excluded</span><strong>{{ formatPrice(order.total, order.currency) }}</strong><button class="support-start" type="button" (click)="openOrderReceipt(order.id)" [disabled]="receiptBusyId() === order.id">{{ receiptBusyId() === order.id ? 'Loading…' : 'Receipt' }}</button>@if (order.status === 'PLACED') { <button type="button" (click)="cancelOrder(order)">Cancel order</button> }<button class="support-start" type="button" (click)="openOrderSupport(order.id)">Ask NOVA</button></div>@if (supportOrderId() === order.id) { <p class="support-privacy">When OpenAI is configured, NOVA sends this question and a minimal order snapshot for drafting. Account email and delivery address are not sent.</p><form class="support-form" (ngSubmit)="askOrderSupport(order.id)"><label><span>Question about this order</span><input [name]="'supportQuestion-' + order.id" required maxlength="500" [ngModel]="supportQuestion()" (ngModelChange)="supportQuestion.set($event)" placeholder="Can I cancel this order? What did I order?"></label><button class="primary-button" type="submit" [disabled]="supportBusy()">{{ supportBusy() ? 'Checking the order…' : 'Ask NOVA' }}</button>@if (supportError()) { <p class="cart-error" role="alert">{{ supportError() }}</p> }@if (supportResponse(); as answer) { <div class="support-answer"><p>{{ answer.answer }}</p><small>Evidence · {{ answer.evidence.join(', ') }} · {{ answer.modelVersion }}</small>@if (answer.needsHumanSupport) { <small class="support-escalation">This question needs human support; no support channel is configured in the local build.</small> }</div> }</form> }</article> }</div>
+              @if (orderReceipt(); as receipt) { <div class="receipt-overlay" role="presentation" (click)="closeOrderReceipt()"><article class="receipt-paper" role="dialog" aria-modal="true" aria-label="Order receipt" (click)="$event.stopPropagation()"><header><div><span class="section-kicker">NOVA · ORDER RECEIPT</span><h2>{{ receipt.orderNumber }}</h2><small>{{ receipt.createdAt | date:'medium' }} · {{ receipt.status | titlecase }}</small></div><div class="receipt-actions"><button class="outline-button receipt-screen-action" type="button" (click)="printOrderReceipt()">Print / Save PDF</button><button class="detail-close receipt-screen-action" type="button" (click)="closeOrderReceipt()" aria-label="Close receipt">×</button></div></header><section class="receipt-address"><strong>Delivery address</strong><p>{{ receipt.shippingAddress.recipientName }}<br>{{ receipt.shippingAddress.line1 }}{{ receipt.shippingAddress.line2 ? ', ' + receipt.shippingAddress.line2 : '' }}<br>{{ receipt.shippingAddress.city }}, {{ receipt.shippingAddress.region }} {{ receipt.shippingAddress.postalCode }} · {{ receipt.shippingAddress.country }}</p></section><table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>@for (item of receipt.items; track $index) { <tr><td>{{ item.name }}</td><td>{{ item.quantity }}</td><td>{{ formatPrice(item.unitPrice, receipt.currency) }}</td><td>{{ formatPrice(item.lineTotal, receipt.currency) }}</td></tr> }</tbody></table><div class="receipt-totals"><div><span>Subtotal</span><strong>{{ formatPrice(receipt.subtotal, receipt.currency) }}</strong></div><div><span>Order total</span><strong>{{ formatPrice(receipt.total, receipt.currency) }}</strong></div></div><p class="receipt-disclosure">{{ receipt.paymentDisclosure }} {{ receipt.excludedCharges }}</p></article></div> }
+            } @else if (!ordersLoading()) { <div class="state-card"><span class="state-icon">◷</span><h3>No order records yet</h3><p>Your placed order records will appear here. NOVA does not process payment in this build.</p><button class="primary-button" type="button" (click)="setView('discover')">Browse products</button></div> }
+          }
+        } @else if (activeView() === 'budget') {
+          @if (!api.session()) {
+            <div class="state-card"><span class="state-icon">◉</span><h3>Sign in to plan a budget</h3><p>Your plans and selections are private to your NOVA account.</p><button class="primary-button" type="button" (click)="setView('account')">Sign in</button></div>
+          } @else {
+            <div class="budget-layout">
+              <form class="budget-create" (ngSubmit)="createBudget()"><span class="section-kicker">START WITH A LIMIT</span><h3>Create a shopping plan</h3><label><span>Plan name</span><input name="budgetName" required maxlength="120" [ngModel]="budgetName()" (ngModelChange)="budgetName.set($event)"></label><label><span>Budget · INR</span><input name="budgetAmount" type="number" min="1" step="100" required [ngModel]="budgetAmount()" (ngModelChange)="budgetAmount.set($event ? +$event : null)"></label><label><span>Priorities (optional)</span><input name="budgetPriorities" maxlength="500" placeholder="Comfort, compact, low cost…" [ngModel]="budgetPriorities()" (ngModelChange)="budgetPriorities.set($event)"></label><button class="primary-button" type="submit" [disabled]="budgetBusy()">{{ budgetBusy() ? 'Saving…' : 'Create plan' }}</button></form>
+              <div class="budget-results">
+                @if (budgetError()) { <p class="cart-error" role="alert">{{ budgetError() }}</p> }
+                @if (budgetLoading()) { <div class="state-card"><span class="state-icon">↻</span><h3>Loading your plans…</h3></div> }
+                @else if (budgetPlans().length) {
+                  @for (budget of budgetPlans(); track budget.id) {
+                    <article class="budget-card"><header><div><span class="section-kicker">{{ budget.currency }} SHOPPING PLAN</span><h3>{{ budget.name }}</h3></div><button class="budget-delete" type="button" (click)="deleteBudget(budget.id)">Delete</button></header><div class="budget-progress"><span [style.width.%]="budgetProgress(budget)" [class.over-budget]="budget.overBudget"></span></div><div class="budget-totals"><div><small>Budget</small><strong>{{ formatPrice(budget.amount, budget.currency) }}</strong></div><div><small>Current subtotal</small><strong>{{ formatPrice(budget.subtotal, budget.currency) }}</strong></div><div><small>{{ budget.overBudget ? 'Over budget' : 'Remaining' }}</small><strong [class.over-budget-text]="budget.overBudget">{{ formatPrice(budget.remaining, budget.currency) }}</strong></div></div>
+                      @if (budget.priorities) { <p class="budget-priorities">Priorities · {{ budget.priorities }}</p> }
+                      @if (budget.items.length) { <div class="budget-item-list">@for (item of budget.items; track item.itemId) { <div class="budget-item"><div><strong>{{ item.product.name }}</strong><small>{{ item.quantity }} × current price {{ formatPrice(item.currentUnitPrice, budget.currency) }}</small></div><strong>{{ formatPrice(item.lineTotal, budget.currency) }}</strong><button type="button" (click)="removeBudgetItem(budget.id, item.itemId)" aria-label="Remove from budget">×</button></div> }</div> }
+                      @else { <p class="budget-empty">Choose catalogue items to see how they fit this plan.</p> }
+                      <form class="budget-add-item" (ngSubmit)="addBudgetItem(budget)"><label><span>Catalogue item</span><select name="budgetProduct" [ngModel]="budgetProductId()" (ngModelChange)="budgetProductId.set($event ? +$event : null)"><option [ngValue]="null">Choose a demo item</option>@for (product of products(); track product.id) { <option [ngValue]="product.id">{{ product.name }} · {{ formatPrice(product.price, budget.currency) }}</option> }</select></label><label><span>Qty</span><input name="budgetQuantity" type="number" min="1" max="50" [ngModel]="budgetQuantity()" (ngModelChange)="budgetQuantity.set(+$event)"></label><button class="outline-button" type="submit" [disabled]="budgetBusy() || !budgetProductId()">Add item</button></form>
+                      <section class="budget-suggestions" aria-label="Budget suggestions"><header><div><span class="section-kicker">NOVA SUGGESTIONS</span><small>Single-item alternatives within the remaining amount</small></div><button class="outline-button" type="button" [disabled]="budgetSuggestionsBusy() !== null || budget.remaining <= 0" (click)="findBudgetSuggestions(budget)">{{ budgetSuggestionsBusy() === budget.id ? 'Finding…' : 'Find options' }}</button></header><small class="budget-suggestion-source">If OpenAI is configured, your priorities and eligible catalogue details are sent to OpenAI for ranking. NOVA does not send your email or account ID.</small>
+                        @if (budgetSuggestions()[budget.id]; as suggestions) { <p class="budget-suggestion-summary">{{ suggestions.summary }}</p>@if (suggestions.options.length) { <div class="budget-suggestion-list">@for (option of suggestions.options; track option.product.id) { <article><div><strong>{{ option.product.name }}</strong><small>{{ option.reason }}</small><small>Current catalogue price · {{ formatPrice(option.unitPrice, budget.currency) }}</small></div><button type="button" (click)="addSuggestedBudgetItem(budget, option.product)" [disabled]="budgetBusy()">Add</button></article> }</div> }<small class="budget-suggestion-source">{{ suggestions.modelVersion.startsWith('openai:') ? 'OpenAI ranked backend-eligible catalogue options.' : 'Deterministic ranking from catalogue facts.' }} Each option is separate; adding multiple items may exceed the remaining amount.</small> }
+                        </section><p class="budget-exclusion">{{ budget.excludedCosts }} This plan does not place an order.</p>
+                    </article>
+                  }
+                } @else { <div class="state-card"><span class="state-icon">◉</span><h3>No shopping plans yet</h3><p>Create a plan, then add candidates from NOVA’s demo catalogue. Totals always use the current backend price.</p></div> }
+              </div>
+            </div>
+          }
+        } @else if (activeView() === 'social') {
+          @if (!api.session()) { <div class="state-card"><span class="state-icon">♧</span><h3>Shop together, privately</h3><p>Sign in to create a group or accept a private invite. Group members see display names only; account emails stay private.</p><button class="primary-button" type="button" (click)="setView('account')">Sign in</button></div> }
+          @else {
+            <section class="social-heading"><div><span class="section-kicker">PRIVATE GROUPS</span><h2>Shop together</h2><p>Share catalogue picks and talk them through with people you invite.</p></div></section>
+            @if (socialError()) { <p class="cart-error" role="alert">{{ socialError() }}</p> } @if (socialNotice()) { <p class="review-success" role="status">{{ socialNotice() }}</p> }
+            <div class="social-layout"><aside class="social-groups-panel"><h3>Your groups</h3>@if (socialJoinToken()) { <form class="social-join-form" (ngSubmit)="acceptSocialInvite()"><label><span>Invite token</span><input name="socialJoinToken" required maxlength="64" [ngModel]="socialJoinToken()" (ngModelChange)="socialJoinToken.set($event)"></label><button class="primary-button" type="submit" [disabled]="socialBusy()">Accept invite</button></form> }<form class="social-create-form" (ngSubmit)="createSocialGroup()"><label><span>New private group</span><input name="socialGroupName" required maxlength="100" [ngModel]="socialGroupName()" (ngModelChange)="socialGroupName.set($event)" placeholder="Weekend shortlist"></label><button class="primary-button" type="submit" [disabled]="socialBusy() || !socialGroupName().trim()">Create</button></form>@if (socialLoading() && !socialGroups().length) { <p class="activity-empty">Loading your groups…</p> } @else if (socialGroups().length) { <div class="social-group-list">@for (group of socialGroups(); track group.id) { <button type="button" [class.selected]="socialGroup()?.group?.id === group.id" (click)="openSocialGroup(group)"><strong>{{ group.name }}</strong><small>{{ group.memberCount }} members · {{ group.currentUserOwner ? 'Owner' : 'Member' }}</small></button> }</div> } @else { <p class="activity-empty">No groups yet. Create one or accept a private invite.</p> }</aside>
+              @if (socialGroup(); as detail) { <section class="social-room"><header class="social-room-header"><div><span class="section-kicker">PRIVATE SHOPPING GROUP</span><h3>{{ detail.group.name }}</h3><small>{{ detail.group.memberCount }} members · only invited members can view this space</small></div><label class="social-notification-toggle"><input type="checkbox" [checked]="detail.currentUserNotificationsEnabled" [disabled]="socialNotificationsBusy()" (change)="setSocialNotificationPreference(detail, $any($event.target).checked)"><span>Group alerts</span></label>@if (detail.group.currentUserOwner) { <button class="outline-button" type="button" [disabled]="socialBusy()" (click)="deleteSocialGroup()">Delete group</button> } @else { <button class="outline-button" type="button" [disabled]="socialBusy()" (click)="leaveSocialGroup()">Leave group</button> }</header>
+                @if (detail.group.currentUserOwner) { <div class="social-invite-box"><form (ngSubmit)="createSocialInvite()"><label><span>Invite valid for</span><select name="socialInviteDays" [ngModel]="socialInviteDays()" (ngModelChange)="socialInviteDays.set(+$event)"><option [ngValue]="1">1 day</option><option [ngValue]="7">7 days</option><option [ngValue]="30">30 days</option></select></label><button class="primary-button" type="submit" [disabled]="socialBusy()">Create one-use invite</button></form>@if (socialInviteUrl()) { <div class="social-invite-link"><input aria-label="Invite link" readonly [value]="socialInviteUrl()"><button class="outline-button" type="button" (click)="copySocialInvite()">Copy link</button><button class="outline-button" type="button" [disabled]="socialBusy()" (click)="revokeSocialInvite()">Revoke</button></div> }</div> }
+                <section class="social-members"><h4>Members</h4>@for (member of detail.members; track member.userId) { <div><span class="social-member-avatar">{{ member.displayName.slice(0,1) | uppercase }}</span><strong>{{ member.displayName }}</strong><small>{{ member.role | titlecase }}</small>@if (detail.group.currentUserOwner && member.userId !== detail.group.ownerUserId) { <button type="button" [disabled]="socialBusy()" (click)="removeSocialMember(member.userId)">Remove</button> }@if (member.userId !== api.session()?.user?.id) { <button type="button" [disabled]="socialModerationBusy()" (click)="toggleSocialBlock(member.userId)">{{ detail.currentUserBlockedUserIds.includes(member.userId) ? 'Unblock' : 'Block' }}</button> }</div> }</section>
+                <section class="social-shared"><header><div><h4>Shared shortlist</h4><p>One entry per product keeps the group list tidy.</p></div></header><form class="social-share-form" (ngSubmit)="shareSocialProduct()"><label><span>Product</span><select name="socialShareProduct" required [ngModel]="socialShareProductId()" (ngModelChange)="socialShareProductId.set($event ? +$event : null)"><option [ngValue]="null">Choose a catalogue product</option>@for (product of products(); track product.id) { <option [ngValue]="product.id">{{ product.name }} · {{ formatPrice(product.price, product.currency) }}</option> }</select></label><label><span>Why share it? (optional)</span><input name="socialShareNote" maxlength="1000" [ngModel]="socialShareNote()" (ngModelChange)="socialShareNote.set($event)" placeholder="Lightweight enough for daily use"></label><button class="primary-button" type="submit" [disabled]="socialBusy() || !socialShareProductId()">Add to shortlist</button></form>@if (detail.products.length) { <div class="social-product-list">@for (entry of detail.products; track entry.id) { <article><div class="product-art" [attr.data-tone]="entry.product.imageTone">@if (entry.product.imageUrl) { <nova-product-image [product]="entry.product" [altText]="entry.product.imageAltText || entry.product.name"></nova-product-image> @if (entry.product.imageIllustrative) { <small class="image-provenance-label illustrative">Illustrative image</small> } @else if (!entry.product.imageVerified) { <small class="image-provenance-label">Image source not verified</small> } @else { <small class="image-provenance-label">Operator-marked product image</small> } } @else { <span>{{ iconFor(entry.product.category) }}</span> }</div><div><strong>{{ entry.product.name }}</strong><small>{{ entry.product.brand }} · {{ formatPrice(entry.product.price, entry.product.currency) }}</small>@if (entry.note) { <p>{{ entry.note }}</p> }<small>Added by {{ entry.sharedByName }}</small><button type="button" [disabled]="socialBusy()" (click)="removeSocialProduct(entry.product.id)">Remove from shortlist</button></div></article> }</div> } @else { <p class="activity-empty">No products shared yet.</p> }</section>
+                <section class="social-discussion"><h4>Discussion</h4><form (ngSubmit)="postSocialMessage()"><label><span>Message</span><textarea name="socialMessage" required maxlength="2000" rows="2" [ngModel]="socialMessage()" (ngModelChange)="socialMessage.set($event)" placeholder="What do you think about this option?"></textarea></label><label><span>Attach product (optional)</span><select name="socialMessageProduct" [ngModel]="socialMessageProductId()" (ngModelChange)="socialMessageProductId.set($event ? +$event : null)"><option [ngValue]="null">No product attached</option>@for (product of products(); track product.id) { <option [ngValue]="product.id">{{ product.name }}</option> }</select></label><button class="primary-button" type="submit" [disabled]="socialBusy() || !socialMessage().trim()">Post message</button></form>@if (detail.messages.length) { <div class="social-message-list">@for (message of detail.messages; track message.id) { <article><span class="social-member-avatar">{{ message.senderName.slice(0,1) | uppercase }}</span><div><header><strong>{{ message.senderName }}</strong><small>{{ message.createdAt | date:'medium' }}</small></header><p>{{ message.message }}</p>@if (message.product) { <small>About {{ message.product.name }}</small> }@if (message.senderUserId !== api.session()?.user?.id) { <div class="social-message-actions">@if (!reportedSocialMessages().includes(message.id)) { <button type="button" [disabled]="socialModerationBusy()" (click)="reportSocialMessage(detail.group.id, message.id)">Report</button> } @else { <small role="status">Report sent</small> }<button type="button" [disabled]="socialModerationBusy()" (click)="toggleSocialBlock(message.senderUserId)">{{ detail.currentUserBlockedUserIds.includes(message.senderUserId) ? 'Unblock sender' : 'Block sender' }}</button></div> }</div></article> }</div> } @else { <p class="activity-empty">Start the conversation with a question or a product pick.</p> }</section>
+              </section> } @else { <div class="state-card social-empty"><span class="state-icon">♧</span><h3>Choose a group</h3><p>Your group messages and shared picks stay private to its members.</p></div> }
+            </div>
+          }
+        } @else if (activeView() === 'activity') {
+          @if (!api.session()) { <div class="state-card"><span class="state-icon">♢</span><h3>Sign in to see alerts</h3><p>Your in-app notifications and price alerts are private to your account.</p><button class="primary-button" type="button" (click)="setView('account')">Sign in</button></div> }
+          @else if (activityLoading()) { <div class="state-card"><span class="state-icon">↻</span><h3>Loading alerts and activity…</h3></div> }
+          @else {
+            @if (activityError()) { <p class="cart-error" role="alert">{{ activityError() }}</p> }
+            <div class="activity-layout"><section class="activity-section"><header><div><span class="section-kicker">YOUR INBOX</span><h3>Notifications</h3></div>@if (unreadCount()) { <button class="outline-button" type="button" (click)="markAllNotificationsRead()">Mark all read</button> }</header>
+              @if (notifications().length) { <div class="notification-list">@for (item of notifications(); track item.id) { <article class="notification-card" [class.unread]="!item.readAt"><div><span class="notification-type">{{ item.type.replace('_', ' ') }}</span><strong>{{ item.title }}</strong><p>{{ item.body }}</p><small>{{ item.createdAt | date:'medium' }}</small></div>@if (!item.readAt) { <button type="button" (click)="markNotificationRead(item)">Mark read</button> }</article> }</div> }
+              @else { <p class="activity-empty">No notifications yet. NOVA will show in-app updates here.</p> }
+            </section><section class="activity-section"><header><div><span class="section-kicker">TRACK A TARGET</span><h3>Price alerts</h3></div></header>
+              @if (priceAlerts().length) { <div class="notification-list">@for (alert of priceAlerts(); track alert.id) { <article class="price-alert-card"><div><strong>{{ alert.product.name }}</strong><small>Target {{ formatPrice(alert.targetPrice, alert.currency) }} · current demo listing {{ formatPrice(alert.product.price, alert.currency) }}</small><span class="alert-status" [class.alert-off]="!alert.active">{{ alert.active ? 'Waiting for a new price observation' : alert.triggeredAt ? 'Target reached' : 'Paused' }}</span></div><div class="alert-actions">@if (alert.active) { <button type="button" (click)="togglePriceAlert(alert)">Pause</button> } @else if (!alert.triggeredAt) { <button type="button" (click)="togglePriceAlert(alert)">Resume</button> }<button type="button" (click)="deletePriceAlert(alert.id)">Delete</button></div></article> }</div> }
+              @else { <p class="activity-empty">No price alerts yet. Open a product to set a target.</p> }
+            </section></div>
+          }
+        } @else if (activeView() === 'admin') {
+          @if (!isAdmin()) {
+            @if (!api.session()) {
+              <section class="admin-login-card"><div class="admin-login-mark">n</div><span class="section-kicker">NOVA CONTROL CENTER</span><h2>Administrator sign in</h2><p>Sign in with an account that has the ADMIN role to manage the NOVA storefront.</p><form (ngSubmit)="submitAdminLogin()"><label class="auth-field"><span>Email</span><input type="email" name="adminEmail" required maxlength="254" autocomplete="username" [ngModel]="authEmail()" (ngModelChange)="authEmail.set($event)" placeholder="admin@example.com"></label><label class="auth-field"><span>Password</span><input type="password" name="adminPassword" required maxlength="72" autocomplete="current-password" [ngModel]="authPassword()" (ngModelChange)="authPassword.set($event)" placeholder="Your password"></label>@if (authError()) { <p class="auth-error" role="alert">{{ authError() }}</p> }@if (authNotice()) { <p class="review-success" role="status">{{ authNotice() }}</p> }<button class="primary-button auth-submit" type="submit" [disabled]="authBusy()">{{ authBusy() ? 'Signing in…' : 'Sign in to admin' }} <span>↗</span></button></form><small class="admin-login-note">Public registration does not grant admin access. An existing account must be assigned the ADMIN role.</small></section>
+            } @else { <div class="state-card error-state"><span class="state-icon">!</span><h3>Administrator access required</h3><p>{{ api.session()?.user?.email }} is signed in but does not have the ADMIN role.</p><button class="primary-button" type="button" (click)="logout()">Sign out and use another account</button></div> }
+          }
+          @else {
+            @if (adminLoading()) { <div class="admin-loading-banner" role="status"><span></span>Syncing control center data…</div> }
+            @if (adminError()) { <p class="cart-error" role="alert">{{ adminError() }}</p> }
+            @if (adminSuccess()) { <p class="review-success" role="status">{{ adminSuccess() }}</p> }
+            <router-outlet></router-outlet>
+          }
+        } @else if (activeView() === 'advisor') {
+          <div class="advisor-layout">
+            <form class="advisor-form" (ngSubmit)="submitAdvisor()">
+              <div class="advisor-form-heading"><span class="advisor-sparkle" aria-hidden="true">✦</span><div><span class="advisor-kicker">SHOPPING ASSISTANT</span><h3>What are you looking for?</h3><p>Describe your needs and we’ll search the catalogue.</p></div></div>
+              <label class="advisor-field"><span>Your shopping brief</span><textarea rows="4" required maxlength="1200" [ngModel]="advisorQuery()" (ngModelChange)="advisorQuery.set($event)" name="advisorQuery" placeholder="For example, milk for daily use"></textarea></label>
+              <div class="advisor-input-row">
+                <label class="advisor-field"><span>Budget (INR)</span><input type="number" min="0" step="0.01" [ngModel]="advisorBudget()" (ngModelChange)="advisorBudget.set($event === '' || $event == null ? null : +$event)" name="budget" placeholder="Any budget"></label>
+                <label class="advisor-field"><span>Preferences</span><input type="text" maxlength="200" [ngModel]="advisorPreferences()" (ngModelChange)="advisorPreferences.set($event)" name="preferences" placeholder="e.g. compact"></label>
+              </div>
+              <div class="advisor-examples"><span>Try a brief</span><div>
+                <button type="button" (click)="advisorQuery.set('Milk for daily use')">Milk</button>
+                <button type="button" (click)="advisorQuery.set('Everyday snacks')">Snacks</button>
+                <button type="button" (click)="advisorQuery.set('Find shampoo')">Shampoo</button>
+              </div></div>
+              <button class="primary-button advisor-submit" type="submit" [disabled]="advisorBusy() || !advisorQuery().trim()">{{ advisorBusy() ? 'Searching the catalogue…' : 'Get suggestions' }} <span aria-hidden="true">↗</span></button>
+              <p class="advisor-footnote">If OpenAI is configured, your brief and eligible catalogue facts may be processed by the provider. Avoid sensitive details.</p>
+            </form>
+            <section class="advisor-results" aria-label="Shopping suggestions" aria-live="polite">
+              @if (advisorError()) { <div class="state-card inline-state"><span class="state-icon">!</span><h3>Advisor unavailable</h3><p>{{ advisorError() }}</p></div> }
+              @else if (advisorResult(); as result) {
+                <div class="result-heading"><span class="result-badge">✦ NOVA NOTES</span><h3>{{ result.summary }}</h3></div>
+                @for (suggestion of result.recommendations; track suggestion.slug) {
+                  <article class="recommendation-card">
+                    <div class="recommendation-top"><span class="rank-chip">{{ suggestion.rank < 10 ? '0' : '' }}{{ suggestion.rank }}</span><span class="confidence">{{ suggestion.confidence.toLowerCase() }} confidence</span></div>
+                    @if (advisorProduct(suggestion.slug); as product) {
+                      <div class="recommendation-product">
+                        <div class="advisor-product-image">
+                          @if (product.imageUrl) { <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image> }
+                          @else { <span aria-label="No product image">✦</span> }
+                        </div>
+                        <div class="advisor-product-info"><small>{{ product.brand }}</small><strong>{{ product.name }}</strong><b>{{ formatPrice(product.price, product.currency) }}</b>
+                          @if (product.imageUrl) {
+                            <small class="advisor-image-note">{{ product.imageIllustrative ? 'Illustrative image' : product.imageVerified ? 'Operator-marked product image' : 'Image source not verified' }}</small>
+                          }
+                        </div>
+                        <button type="button" class="advisor-view" (click)="openProduct(product)">View product <span aria-hidden="true">↗</span></button>
+                      </div>
+                    }
+                    <div class="advisor-reason"><p>{{ suggestion.reason }}</p>
+                      @if (suggestion.pros.length) { <div class="fact-pills">@for (pro of suggestion.pros; track pro) { <span>+ {{ pro }}</span> }</div> }
+                      @if (suggestion.cons.length) { <p class="caveat">{{ suggestion.cons.join(' ') }}</p> }
+                    </div>
+                  </article>
+                }
+                @if (!result.recommendations.length) { <div class="state-card inline-state"><h3>No matching items</h3><p>Try raising your budget or removing a constraint.</p></div> }
+                @if (result.limitations.length) { <ul class="limitations">@for (item of result.limitations; track item) { <li>{{ item }}</li> }</ul> }
+              } @else {
+                <div class="advisor-empty"><div class="empty-orbit"><span>✦</span></div><h3>A clearer choice starts with you.</h3><p>Enter a brief and budget to see matching products and the reasons behind each suggestion.</p></div>
+              }
+            </section>
+          </div>
+        } @else if (activeView() === 'discover' && category() === 'beauty-cosmetics' && !beautyBrandPageSlug() && !beautyBrandDirectoryOpen()) {
+          @if (beautyReferenceProducts().length) {
+            <div class="beauty-product-grid">
+              @for (product of beautyReferenceProducts(); track product.slug) {
+                <article class="beauty-product-card">
+                  <div class="beauty-product-art"><nova-product-image [product]="product" [altText]="product.name"></nova-product-image>@if (product.demoRecord) { <span class="beauty-product-offer">{{ beautyReferenceDiscount(product) }}% OFF</span> }<button class="beauty-product-save" type="button" (click)="api.toggleSaved(product)" [class.is-saved]="api.saved().includes(product.slug)" [attr.aria-label]="api.saved().includes(product.slug) ? 'Remove from saved list' : 'Save product'">{{ api.saved().includes(product.slug) ? '♥' : '♡' }}</button></div>
+                  <div class="beauty-product-info"><h3><button type="button" (click)="openProduct(product)">{{ product.name }}</button></h3>@if (beautyReferenceSize(product)) { <span class="beauty-product-size">{{ beautyReferenceSize(product) }}</span> }<div class="beauty-product-price"><strong>{{ formatPrice(product.price, product.currency) }}</strong>@if (product.demoRecord && beautyReferenceOriginalPrice(product); as originalPrice) { <del>{{ formatPrice(originalPrice, product.currency) }}</del><small>Sample listing</small> }</div>@if (beautyCartQuantity(product.slug) > 0) { <div class="beauty-quantity-control" role="group" [attr.aria-label]="product.name + ' quantity'"><button type="button" (click)="api.changeQuantity(product.slug, -1)" [attr.aria-label]="'Decrease ' + product.name + ' quantity'">−</button><strong aria-live="polite">{{ beautyCartQuantity(product.slug) }}</strong><button type="button" (click)="api.changeQuantity(product.slug, 1)" [attr.aria-label]="'Increase ' + product.name + ' quantity'">+</button></div> } @else { <button class="beauty-product-add" type="button" (click)="api.addToCart(product)" [disabled]="!product.inStock && !product.demoRecord" [attr.aria-label]="product.demoRecord ? 'Add sample ' + product.name + ' to preview bag' : 'Add ' + product.name + ' to bag'">{{ product.inStock || product.demoRecord ? 'ADD +' : 'OUT OF STOCK' }}</button>}</div>
+                </article>
+              }
+            </div>
+          } @else {
+            <div class="state-card beauty-empty-products"><h3>No beauty products match these filters</h3><p>Change the selected category or search to see the reference listings.</p></div>
+          }
+        } @else if (filteredCatalogProducts().length) {
+          @if (activeView() === 'saved' && api.wishlistMessage()) { <p class="cart-error" role="alert">{{ api.wishlistMessage() }}</p> }
+          <div class="product-grid" [class.quick-home-products]="activeView() === 'discover' && !adminPortalMode() && !category()">
+            @for (product of filteredCatalogProducts(); track product.slug) {
+              <article class="product-card">
+                <div class="product-art" [attr.data-tone]="product.imageTone">
+                  @if (product.imageUrl) { <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image> @if (product.imageIllustrative) { <small class="image-provenance-label illustrative">Illustrative image</small> } @else if (!product.imageVerified) { <small class="image-provenance-label">Image source not verified</small> } @else { <small class="image-provenance-label">Operator-marked product image</small> } }
+                  @else { <span class="art-glyph">{{ iconFor(product.category) }}</span><span class="illustrative-tag">Illustrative placeholder</span> }
+        @if (product.id >= 0) { <button class="save-button" type="button" (click)="api.toggleSaved(product)" [class.is-saved]="api.saved().includes(product.slug)" [attr.aria-label]="api.saved().includes(product.slug) ? 'Remove from saved list' : 'Save product'">{{ api.saved().includes(product.slug) ? '♥' : '♡' }}</button> }
+                </div>
+                <div class="product-info">
+                  <div class="product-meta"><span>{{ product.brand }}</span><span class="stock-indicator"><i></i>{{ product.id < 0 ? 'Preview' : product.inStock ? 'In stock · demo' : 'Unavailable' }}</span></div>
+                  <h3><button class="product-title-button" type="button" (click)="openProduct(product)">{{ product.name }}</button></h3>
+                  <p class="product-description">{{ product.description }}</p>
+                  <div class="product-features">{{ product.featureSummary }}</div>
+                  <div class="product-bottom">
+                    <div><strong class="product-price">{{ formatPrice(product.price, product.currency) }}</strong>@if (product.demoRecord) { <span class="demo-price">Preview price</span> }</div>
+                    <nova-product-add [product]="product"></nova-product-add>
+                  </div>
+                  @if (product.id >= 0) { <button class="compare-toggle" type="button" (click)="toggleComparedProduct(product.slug)" [class.checked]="api.compare().includes(product.slug)"><span>{{ api.compare().includes(product.slug) ? '✓' : '+' }}</span>{{ api.compare().includes(product.slug) ? 'Added to compare' : 'Add to compare' }}</button> }
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          @if (activeView() === 'saved' && api.wishlistMessage()) { <div class="state-card error-state"><span class="state-icon">!</span><h3>Your saved list is unavailable</h3><p>{{ api.wishlistMessage() }}</p><button class="primary-button" type="button" (click)="api.loadWishlist()">Try again</button></div> }
+          @else { <div class="state-card"><span class="state-icon">♡</span><h3>{{ activeView() === 'saved' ? 'Nothing saved just yet' : category() ? 'No active listings in this category yet' : 'No products match these filters' }}</h3><p>{{ activeView() === 'saved' ? 'Tap the heart on a product to keep it close.' : category() ? 'This category is ready for catalogue listings. NOVA has not been given products for it yet.' : 'Try another category or clear the filters.' }}</p><button class="primary-button" type="button" (click)="resetCatalogFilters()">Browse all listings</button></div> }
+        }
+        @if (activeView() === 'discover' && !beautyBrandDirectoryOpen() && beautyBrandPageSlug() !== 'swiss-beauty' && products().length < productTotal()) {
+          <button class="outline-button" type="button" [disabled]="loadingMore()" (click)="loadMoreProducts()">Load more products</button>
+        }
+      </section>
+
+
+      @if (activeView() === 'discover' && category() !== 'beauty-cosmetics' && !collectionPage()) {
+        <section class="trust-strip"><div class="trust-icon">✦</div><div><strong>Good decisions deserve good information.</strong><p>This demo shows what NOVA knows, calls out what it doesn't, and keeps catalogue sample data clearly labelled.</p></div><button type="button" (click)="setView('advisor')">How NOVA helps <span>↗</span></button></section>
+      }
+      <footer class="page-footer"><span>© 2026 NOVA</span><span>Shop smarter. Choose better.</span><span>Local demo · sample catalogue</span></footer>
+    </div>
+    @if (locationSelectorOpen()) {
+      <div class="location-modal-backdrop" (click)="locationSelectorOpen.set(false)" (keydown.escape)="locationSelectorOpen.set(false)">
+        <section class="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title" (click)="$event.stopPropagation()">
+          <button class="location-modal-close" type="button" aria-label="Close location selector" (click)="locationSelectorOpen.set(false)">×</button>
+          <span class="section-kicker">YOUR NOVA AREA</span><h2 id="location-title">Where are you shopping?</h2>
+          <p>Enter a city or PIN code, or choose a saved address. This sets your local shopping area; delivery availability is not checked in this demo.</p>
+          @if (api.session() && addresses().length) {
+            <div class="location-address-list"><strong>Saved addresses</strong>@for (address of addresses(); track address.id) { <button type="button" (click)="chooseShoppingAddress(address)"><span>{{ address.isDefault ? 'Default · ' : '' }}{{ address.city }}</span><small>{{ address.region }} {{ address.postalCode }}</small></button> }</div>
+          }
+          <form (ngSubmit)="saveShoppingArea()"><label for="shopping-area-input">City or PIN code</label><input id="shopping-area-input" name="shoppingArea" required maxlength="120" [ngModel]="locationInput()" (ngModelChange)="locationInput.set($event)" placeholder="For example, New Delhi or 110001"><button class="primary-button" type="submit">Save area</button></form>
+          @if (shoppingAreaLabel() !== 'Choose area') { <button class="clear-area-button" type="button" (click)="clearShoppingArea()">Clear saved area</button> }
+          <small class="location-privacy-note">Location permission is not requested. Your manual area stays on this device.</small>
+        </section>
+      </div>
+    }
+    @if (bagCount() && activeView() !== 'cart') {
+      <button class="floating-cart" type="button" (click)="setView('cart')"><span><strong>{{ bagCount() }} {{ bagCount() === 1 ? 'item' : 'items' }}</strong><small>{{ formatPrice(subtotal()) }}</small></span><b>View bag <span aria-hidden="true">→</span></b></button>
+    }
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      <button type="button" [class.active]="activeView() === 'discover'" (click)="setView('discover')"><span aria-hidden="true">⌂</span><small>Home</small></button>
+      <button type="button" (click)="scrollToCategories()"><span aria-hidden="true">▦</span><small>Categories</small></button>
+      <button type="button" class="mobile-ai-nav" [class.active]="activeView() === 'advisor'" (click)="setView('advisor')"><span aria-hidden="true">✦</span><small>Ask NOVA</small></button>
+      <button type="button" [class.active]="activeView() === 'orders'" (click)="setView('orders')"><span aria-hidden="true">◷</span><small>Orders</small></button>
+      <button type="button" class="mobile-more-trigger" [class.active]="storefrontMoreOpen() || ['saved','compare','budget','social','activity','account','admin'].includes(activeView())" [attr.aria-expanded]="storefrontMoreOpen()" (click)="storefrontMoreOpen.update(open => !open)"><span aria-hidden="true">☰</span><small>More</small></button>
+    </nav>
+    @if (selectedProduct(); as detail) {
+      <div class="detail-overlay" (click)="closeProduct()" (keydown.escape)="closeProduct()">
+        <section class="detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="detail.name + ' details'" (click)="$event.stopPropagation()">
+          <button class="detail-close" type="button" (click)="closeProduct()" aria-label="Close product details">×</button>
+          <div class="detail-art product-art" [attr.data-tone]="detail.imageTone">@if (detail.imageUrl) { <nova-product-image [product]="detail" [altText]="detail.imageAltText || detail.name"></nova-product-image> @if (detail.imageIllustrative) { <small class="image-provenance-label illustrative">Illustrative image</small> } @else if (!detail.imageVerified) { <small class="image-provenance-label">Image source not verified</small> } @else { <small class="image-provenance-label">Operator-marked product image</small> } } @else { <span>{{ iconFor(detail.category) }}</span><small>Illustrative placeholder</small> }</div>
+          <div class="detail-copy">
+            <span class="section-kicker">{{ detail.category | titlecase }} · SAMPLE LISTING</span><p class="product-brand">{{ detail.brand }}</p><h2>{{ detail.name }}</h2><p class="detail-description">{{ detail.description }}</p>
+            <div class="detail-facts"><span>Listed features</span><p>{{ detail.featureSummary || 'Not available in the demo catalogue.' }}</p><span>Customer feedback</span><p>{{ detail.ratingAverage ? detail.ratingAverage + ' · ' + detail.reviewCount + ' reviews' : 'No approved customer reviews yet.' }}</p><span>Image provenance</span><p>{{ detail.imageIllustrative ? 'Illustrative image; not an exact product photo.' : detail.imageVerified ? 'Operator-marked product or seller image.' : detail.imageUrl ? 'Image source has not been verified.' : 'Illustrative placeholder.' }} {{ detail.imageSourceReference || 'No source details recorded.' }} · {{ detail.imageUsageRightsConfirmed ? 'Publisher attested usage rights.' : 'Usage rights not attested.' }}</p><span>Availability</span><p>{{ detail.inStock ? 'Listed in stock in demo data.' : 'Not listed in stock.' }}</p></div>
+            <div class="detail-purchase">
+              <div><strong>{{ formatPrice(detail.price, detail.currency) }}</strong>@if (detail.demoRecord) { <small>Preview price · not available for checkout</small> }</div>
+              <nova-product-add [product]="detail"></nova-product-add>
+              @if (!detail.demoRecord && detail.id >= 0) {
+                <button class="detail-save" type="button" (click)="api.toggleSaved(detail)" [class.is-saved]="api.saved().includes(detail.slug)">{{ api.saved().includes(detail.slug) ? '♥ Saved' : '♡ Save' }}</button>
+                <button class="detail-save" type="button" (click)="shareProductLink(detail)">Share product</button>
+              }
+            </div>
+            @if (productShareMessage()) { <small class="product-share-status" role="status">{{ productShareMessage() }}</small> }
+          </div>
+          <section class="review-panel" aria-label="Customer reviews">
+            <div class="review-panel-heading"><div><span class="section-kicker">CUSTOMER FEEDBACK</span><h3>Reviews</h3></div><small>{{ detail.reviewCount || 0 }} approved reviews</small></div>
+            @if (reviewInsightsLoading()) { <p class="review-empty">Summarizing approved reviews…</p> }
+            @if (reviewInsights(); as insight) { <div class="review-insights"><p>{{ insight.summary }}</p><span class="review-sample-size">Sample size · {{ insight.sampleSize }} approved reviews</span>@if (insight.aspects.length) { <div class="insight-aspects">@for (aspect of insight.aspects; track aspect.aspect) { <span><strong>{{ aspect.aspect | titlecase }}</strong> · {{ aspect.reviewCount }} reviews · {{ aspect.positiveCount }} positive · {{ aspect.negativeCount }} negative</span> }</div> }<small>{{ insight.modelVersion.startsWith('openai:') ? 'OpenAI-generated themes from approved reviews; rating counts remain deterministic.' : 'Deterministic local summary.' }} Model {{ insight.modelVersion }}. This may not represent every customer.</small></div> }
+            @if (reviewsLoading()) { <p class="review-empty">Loading reviews…</p> }
+            @else if (productReviews().length) {
+              <div class="review-list">@for (review of productReviews(); track review.id) { <article class="review-card"><div class="review-card-head"><strong>{{ review.title }}</strong><span>{{ '★'.repeat(review.rating) }}{{ '☆'.repeat(5 - review.rating) }}</span></div><p>{{ review.body }}</p><small>{{ review.authorName }} · {{ review.createdAt | date:'mediumDate' }} · Verified purchase</small><div class="review-actions"><button type="button" [class.is-helpful]="review.helpfulByCurrentUser" [disabled]="review.ownReview || !api.session() || reviewHelpfulBusy() === review.id" (click)="toggleReviewHelpful(review)">{{ reviewHelpfulBusy() === review.id ? 'Saving…' : review.helpfulByCurrentUser ? 'Helpful · ' + review.helpfulCount : 'Helpful? · ' + review.helpfulCount }}</button>@if (api.session() && !review.ownReview && !reportedReviewIds().includes(review.id)) { <button type="button" (click)="openReviewReport(review.id)">{{ reportOpenReviewId() === review.id ? 'Close report' : 'Report' }}</button> } @if (reportedReviewIds().includes(review.id)) { <small role="status">Report sent for moderator review</small> }</div>@if (reportOpenReviewId() === review.id) { <form class="review-report-form" (ngSubmit)="submitReviewReport(review)"><label><span>Why are you reporting this review?</span><select [name]="'reportReason-' + review.id" [ngModel]="reportReason()" (ngModelChange)="reportReason.set($event)"><option value="NOT_RELEVANT">Not about this product</option><option value="SPAM">Spam or advertising</option><option value="HARASSMENT">Harassment or hate</option><option value="MISLEADING">Misleading information</option><option value="OTHER">Other concern</option></select></label><label><span>Details (optional)</span><textarea [name]="'reportDetails-' + review.id" maxlength="1000" rows="2" [ngModel]="reportDetails()" (ngModelChange)="reportDetails.set($event)"></textarea></label><button class="outline-button" type="submit" [disabled]="reportBusy()">{{ reportBusy() ? 'Sending…' : 'Send report' }}</button></form> }</article> }</div>
+            } @else if (!reviewError()) { <p class="review-empty">No approved customer reviews are available for this listing.</p> }
+            @if (reviewError()) { <p class="cart-error" role="alert">{{ reviewError() }}</p> }
+            @if (reviewSubmitted()) { <p class="review-success" role="status">Your verified-purchase review was submitted for moderation. It will appear here if approved.</p> }
+            @else if (api.session() && reviewEligible()) {
+              <form class="review-form" (ngSubmit)="submitReview()"><strong>Share your experience</strong><label><span>Rating</span><select name="reviewRating" [ngModel]="reviewRating()" (ngModelChange)="reviewRating.set(+$event)"><option [ngValue]="5">5 · Excellent</option><option [ngValue]="4">4 · Good</option><option [ngValue]="3">3 · Okay</option><option [ngValue]="2">2 · Poor</option><option [ngValue]="1">1 · Very poor</option></select></label><label><span>Title</span><input name="reviewTitle" required maxlength="160" [ngModel]="reviewTitle()" (ngModelChange)="reviewTitle.set($event)"></label><label><span>Your review</span><textarea name="reviewBody" required maxlength="4000" rows="3" [ngModel]="reviewBody()" (ngModelChange)="reviewBody.set($event)"></textarea></label><button class="primary-button" type="submit" [disabled]="reviewBusy()">{{ reviewBusy() ? 'Submitting…' : 'Submit verified review' }}</button></form>
+            } @else if (api.session()) { <p class="review-empty">A placed order for this product is required before you can submit a verified review.</p> }
+            @else { <p class="review-empty">Sign in and place an order to submit a verified-purchase review.</p> }
+            <small class="review-moderation-note">Only approved reviews contribute to the displayed rating. Reviews are held for moderation before publication.</small>
+          </section>
+          <section class="price-history-panel"><div class="price-history-heading"><div><span class="section-kicker">OBSERVED PRICES</span><h3>Price history</h3></div><small>Source and observation time are shown for every point.</small></div>
+            @if (priceHistory().length > 1) { <svg class="price-history-chart" viewBox="0 0 240 60" role="img" aria-label="Price history from recorded observations"><polyline [attr.points]="priceChartPoints()" fill="none" stroke="#7774e9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></polyline></svg> }
+            @if (priceHistory().length) { <div class="price-history-list">@for (point of priceHistory(); track point.id) { <div><strong>{{ formatPrice(point.price, point.currency) }}</strong><span>{{ point.source }}</span><small>{{ point.observedAt | date:'medium' }}</small></div> }</div> }
+            @else { <p class="review-empty">No sourced price observations have been recorded. NOVA does not invent historical prices.</p> }
+          </section>
+          <section class="price-alert-panel"><div><span class="section-kicker">PRICE TARGET</span><h3>Get an in-app alert</h3><p>Alerts trigger after a new sourced price observation reaches your target.</p></div>
+            @if (api.session()) { <form (ngSubmit)="createPriceAlert()"><label><span>Target · {{ detail.currency }}</span><input name="targetPrice" type="number" min="0.01" step="1" required [ngModel]="priceAlertTarget()" (ngModelChange)="priceAlertTarget.set($event ? +$event : null)"></label><button class="primary-button" type="submit" [disabled]="priceAlertBusy()">{{ priceAlertBusy() ? 'Saving…' : 'Set alert' }}</button></form> }
+            @else { <button class="outline-button" type="button" (click)="closeProduct(); setView('account')">Sign in to set an alert</button> }
+            @if (priceAlertMessage()) { <p class="review-empty" role="status">{{ priceAlertMessage() }}</p> }
+          </section>
+        </section>
+      </div>
+    }
+  </main>
+</div>
+
+@if (!adminPortalMode()) { <nova-shopping-assistant [dark]="storefrontDarkMode()" (openProduct)="openProduct($event)" (signIn)="setView('account')" /> }

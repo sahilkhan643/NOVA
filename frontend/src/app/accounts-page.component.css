@@ -1,0 +1,159 @@
+:host {
+  display: block;
+  --card-bg: #fff;
+  --card-border: #dfe8e1;
+  --card-text: #20352a;
+  --muted-text: #63756a;
+  --soft-bg: #f3f8f4;
+  --accent: #19713c;
+}
+
+:host-context(.admin-theme-dark) {
+  --card-bg: #1b2920;
+  --card-border: #35483a;
+  --card-text: #e5f0e7;
+  --muted-text: #a8b9ab;
+  --soft-bg: #24352a;
+  --accent: #a6dfad;
+}
+
+.account-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 2px 8px #1738210a;
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.account-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 8px 20px #17382120;
+}
+
+.account-card:focus-visible, .close-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.card-top, .card-bottom, .dialog-header, .dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.card-top, .card-bottom { justify-content: space-between; }
+.card-top { margin-bottom: 5px; }
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #dcefe0;
+  color: #235b33;
+  font-size: 16px;
+  font-weight: 750;
+}
+.avatar.large { width: 54px; height: 54px; font-size: 20px; }
+.status {
+  padding: 4px 9px;
+  border-radius: 20px;
+  background: #e1f3e4;
+  color: #28633a;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.status[data-status="SUSPENDED"], .status[data-status="DEACTIVATED"] {
+  background: #fbe7df;
+  color: #91452e;
+}
+.account-card strong { color: var(--card-text); font-size: 16px; overflow-wrap: anywhere; }
+.email, .card-bottom, .dialog-header p { color: var(--muted-text); font-size: 12px; overflow-wrap: anywhere; }
+.card-bottom {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--card-border);
+  flex-wrap: wrap;
+}
+.view-link { color: var(--accent); font-weight: 700; }
+
+.account-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(620px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(85vh, 800px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--card-border);
+  border-radius: 20px;
+  background: var(--card-bg);
+  color: var(--card-text);
+  box-shadow: 0 24px 70px #10271945;
+}
+.account-dialog[open] { animation: show-account 200ms ease-out; }
+.account-dialog::backdrop { background: #101e17a6; }
+.dialog-content { position: relative; padding: 24px; }
+.close-button {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--card-border);
+  border-radius: 50%;
+  background: var(--soft-bg);
+  color: var(--card-text);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+.dialog-header { padding-right: 30px; flex-wrap: wrap; }
+.dialog-header > div { flex: 1; min-width: 100px; }
+.dialog-kicker { color: var(--accent); font-size: 11px; font-weight: 700; }
+.dialog-header h2 { margin: 2px 0; color: var(--card-text); font-size: 22px; overflow-wrap: anywhere; }
+.dialog-header p { margin: 0; }
+.dialog-content h3 { margin: 22px 0 10px; color: var(--card-text); font-size: 15px; }
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 0;
+}
+.detail-grid > div { padding: 11px; border-radius: 10px; background: var(--soft-bg); }
+.detail-grid dt { color: var(--muted-text); font-size: 11px; }
+.detail-grid dd { margin: 4px 0 0; color: var(--card-text); font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.dialog-actions { margin-top: 20px; flex-wrap: wrap; }
+.action-error { color: #b54531; font-size: 13px; }
+@keyframes show-account {
+  from { opacity: 0; transform: translateY(10px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 480px) {
+  .dialog-content { padding: 16px; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .dialog-actions button { flex: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .account-card { transition: none; }
+  .account-dialog[open] { animation: none; }
+}

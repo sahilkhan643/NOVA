@@ -1,0 +1,69 @@
+@if (enabled()) {
+  <div class="assistant" [class.dark]="dark">
+    @if (open()) {
+      <section class="panel" role="dialog" aria-label="NOVA shopping assistant">
+        <header>
+          <div><strong>NOVA Shopping Assistant</strong><small>Catalogue-grounded help</small></div>
+          <button type="button" aria-label="Close assistant" (click)="open.set(false)">×</button>
+        </header>
+        @if (!api.session()) {
+          <div class="empty"><p>Sign in to save conversations and get personalized help.</p>
+            <button type="button" class="primary" (click)="open.set(false); signIn.emit()">Sign in</button>
+          </div>
+        } @else {
+          <nav><button type="button" (click)="newChat()" [disabled]="busy()">New chat</button>
+            <button type="button" (click)="showHistory()" [disabled]="busy()">History</button></nav>
+          @if (historyOpen()) {
+            <div class="history">
+              @for (thread of threads(); track thread.id) {
+                <button type="button" (click)="loadThread(thread.id)">{{ thread.title }}</button>
+              } @empty { <p>No saved conversations yet.</p> }
+            </div>
+          }
+          <div #messageList class="messages" aria-live="polite" (scroll)="trackScroll()">
+            @if (!messages().length) {
+              <div class="empty"><p>What are you shopping for? English, Hindi aur Hinglish mein pooch sakte hain.</p>
+                <button type="button" (click)="send('Show milk under 100')">Milk under ₹100</button>
+                <button type="button" (click)="send('Find shampoo')">Find shampoo</button>
+                <button type="button" (click)="send('Mera order status batao')">Order status</button>
+              </div>
+            }
+            @for (message of messages(); track $index; let i = $index) {
+              <article class="bubble" [class.user]="message.role === 'user'">
+                <p>{{ message.text }}</p>
+                @for (product of message.products; track product.id) {
+                  <div class="product">
+                    <nova-product-image [product]="product" />
+                    <div><strong>{{ product.name }}</strong><small>{{ product.currency }} {{ product.price }} · {{ product.inStock ? 'In stock' : 'Out of stock' }}</small>
+                      <div class="actions"><button type="button" (click)="openProduct.emit(product); open.set(false)">View</button>
+                        <button type="button" [disabled]="!product.inStock || busy()" (click)="send('Add product ' + product.id + ' to cart')">Add</button></div>
+                    </div>
+                  </div>
+                }
+                @if (message.confirmationId) {
+                  <button type="button" class="primary" [disabled]="message.confirmed || busy()" (click)="confirm(i)">
+                    {{ message.confirmed ? 'Added' : 'Confirm add to cart' }}
+                  </button>
+                }
+                @if (i === messages().length - 1 && message.role === 'assistant' && !busy()) {
+                  <div class="suggestions">@for (question of message.followups; track question) {
+                    <button type="button" (click)="send(question)">{{ question }}</button>
+                  }</div>
+                }
+              </article>
+            }
+            @if (busy()) { <p class="typing">NOVA is thinking…</p> }
+          </div>
+          <form (ngSubmit)="send()">
+            <input name="message" [(ngModel)]="draft" maxlength="1200" placeholder="Ask NOVA…" aria-label="Message" [disabled]="busy()">
+            <button class="primary" type="submit" [disabled]="busy() || !draft.trim()">Send</button>
+          </form>
+        }
+        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      </section>
+    }
+    <button class="launcher" type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())">
+      {{ open() ? 'Close chat' : '✦ Ask NOVA' }}
+    </button>
+  </div>
+}

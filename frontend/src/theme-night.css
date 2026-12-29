@@ -1,0 +1,395 @@
+/* Global, time-aware night theme for the shopper-facing NOVA pages. */
+:root .app-shell:not(.admin-portal-mode) .storefront-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #e2e9e2;
+  border-radius: 11px;
+  background: #f4f8f3;
+  color: #365a3e;
+  font-size: 10px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, transform .2s ease;
+}
+:root .app-shell:not(.admin-portal-mode) .storefront-theme-toggle:hover {
+  transform: translateY(-1px);
+  border-color: #9fca9a;
+  background: #ebf4e8;
+}
+.theme-toggle-icon { display: inline-grid; place-items: center; font-size: 16px; line-height: 1; }
+.theme-toggle-label { white-space: nowrap; }
+
+@media (max-width: 780px) {
+  :root .app-shell:not(.admin-portal-mode) > .main-area > .topbar .top-actions {
+    grid-template-columns: minmax(50px, auto) minmax(58px, 1fr) 34px 34px auto;
+    grid-template-areas: "brand location theme bag auth" "search search search search search";
+  }
+  :root .app-shell:not(.admin-portal-mode) .storefront-theme-toggle { grid-area: theme; width: 34px; min-width: 34px; height: 34px; padding: 0; }
+  :root .app-shell:not(.admin-portal-mode) .theme-toggle-label { display: none; }
+  :root .app-shell:not(.admin-portal-mode) .signout-button { grid-area: auth; }
+}
+@media (max-width: 420px) {
+  :root .app-shell:not(.admin-portal-mode) > .main-area > .topbar .top-actions {
+    grid-template-columns: minmax(46px, auto) minmax(48px, 1fr) 32px 32px auto;
+  }
+  :root .app-shell:not(.admin-portal-mode) .storefront-theme-toggle { width: 32px; min-width: 32px; height: 32px; }
+}
+
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) {
+  --night-bg: #121914;
+  --night-surface: #19231d;
+  --night-surface-raised: #202c25;
+  --night-surface-soft: #17201a;
+  --night-border: #304137;
+  --night-text: #e6eee7;
+  --night-muted: #a6b3aa;
+  --night-green: #a8d38e;
+  color-scheme: dark;
+  color: var(--night-text);
+  background: var(--night-bg);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) > .main-area,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .page-content,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .catalog-section {
+  background-color: var(--night-bg);
+  color: var(--night-text);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .topbar,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-primary-nav,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav {
+  border-color: var(--night-border);
+  background: var(--night-surface);
+  color: var(--night-text);
+  box-shadow: 0 4px 18px #050a071a;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .breadcrumb,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .breadcrumb strong,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav button {
+  color: var(--night-muted);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button.active,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button:hover,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav button.active {
+  color: var(--night-green);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav button.active { background: #293a2c; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav .mobile-ai-nav small { color: var(--night-green); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-brand { color: var(--night-text); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-brand > i { color: var(--night-green); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .location-chip,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .header-account-button,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .icon-button,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .profile-button {
+  border-color: var(--night-border);
+  background-color: var(--night-surface-raised);
+  color: var(--night-text);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .location-chip:hover { background: #28372d; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .location-chip small,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .location-chip strong,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .header-account-name { color: var(--night-text); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box {
+  border-color: var(--night-border);
+  background: #202b24;
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box:focus-within {
+  border-color: #7faf70;
+  background: #222e26;
+  box-shadow: 0 0 0 3px #91c57a18;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box input { color: var(--night-text); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box input::placeholder,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box kbd { color: #a1aea5; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .search-box kbd { border-color: var(--night-border); background: #18221c; }
+
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) :is(
+  .product-card, .state-card, .summary-card, .budget-create, .budget-card, .activity-section,
+  .social-panel, .profile-settings, .address-book, .referral-card, .cart-lines, .cart-line,
+  .order-card, .notification-card, .price-alert-card, .auth-card, .account-card, .detail-modal,
+  .personalized-recommendations, .review-card, .price-history-card, .trust-strip
+) {
+  border-color: var(--night-border);
+  background-color: var(--night-surface);
+  color: var(--night-text);
+  box-shadow: 0 8px 24px #050a071b;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .product-art,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .quick-home-products .product-art { background-color: #222c26; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .product-title-button,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .product-info h3,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .section-heading h2,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .section-heading h3,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .section-heading h4,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .detail-copy h2,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .auth-card h3,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .account-card h3,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .cart-line strong,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .order-card strong,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .budget-card strong {
+  color: var(--night-text);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) :is(
+  .section-subtitle, .product-description, .product-brand, .auth-card > p, .account-card > p,
+  .detail-description, .detail-facts p, .detail-facts span, .activity-empty, .home-category-name
+) { color: var(--night-muted); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .section-kicker,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-section-kicker { color: #a6c49c; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .product-price,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .personalized-price { color: var(--night-green); }
+
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) :is(
+  .storefront-intro, .storefront-hero, .home-category-heading, .nova-advisor-banner,
+  .brand-tile, .personalized-recommendations > header
+) {
+  border-color: var(--night-border);
+  background: linear-gradient(115deg, #1b2a20, #18221c 72%);
+  color: var(--night-text);
+  box-shadow: 0 8px 24px #050a071b;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero h1,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-intro h1,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-section-heading h2,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-heading h2,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero p,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-intro p,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .horizontal-hint,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-name,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .brand-tile strong {
+  color: var(--night-text);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero h1 em,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-intro h1 em { color: var(--night-green); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-art {
+  border-color: #405044;
+  box-shadow: 0 2px 9px #050a0724;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-art:not(.root-category-art) { background-color: #263229; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .subcategory-art::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  border-radius: inherit;
+  background: #0c15102a;
+  content: "";
+  opacity: 1;
+  pointer-events: none;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .root-category-art img { filter: brightness(.9); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-card:hover .home-category-art,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .home-category-card:focus-visible .home-category-art {
+  border-color: #91bf7c;
+  box-shadow: 0 8px 20px #0005;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero::before,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero::after {
+  border-color: #c1d9ba30;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-hero::before {
+  animation: nova-night-drift 24s ease-in-out infinite alternate;
+  box-shadow: 0 0 0 17px #dae9d90d, 0 0 0 34px #dae9d908;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .theme-toggle-icon {
+  color: #c7e9a8;
+  animation: nova-moon-glow 3.6s ease-in-out infinite;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-theme-toggle {
+  border-color: #3b5140;
+  background: #25342a;
+  color: #dbebd7;
+  box-shadow: inset 0 1px 0 #ffffff0b, 0 3px 12px #050a0722;
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .storefront-theme-toggle:hover {
+  border-color: #7ca76d;
+  background: #2d4032;
+}
+
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) :is(
+  input:not([type=checkbox]):not([type=file]), select, textarea, .filter-button, .sort-control,
+  .sort-control select, .outline-button, .detail-save
+) {
+  border-color: var(--night-border);
+  background-color: var(--night-surface-raised);
+  color: var(--night-text);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) input::placeholder,
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) textarea::placeholder { color: #92a096; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) :is(.outline-button, .filter-button, .detail-save):hover {
+  border-color: #84ae75;
+  color: var(--night-green);
+}
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .detail-overlay { background: #050a08cc; }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .detail-facts { border-color: var(--night-border); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .detail-close { border-color: var(--night-border); background: #202c25; color: var(--night-text); }
+:root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav .mobile-ai-nav > span { box-shadow: 0 0 18px #a4d46a40; }
+
+@keyframes nova-moon-glow {
+  0%, 100% { transform: rotate(-8deg) scale(1); text-shadow: 0 0 0 #c7e9a800; }
+  50% { transform: rotate(8deg) scale(1.08); text-shadow: 0 0 13px #c7e9a88c; }
+}
+@keyframes nova-night-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-9px, 8px, 0) scale(1.04); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .app-shell:not(.admin-portal-mode) .storefront-theme-toggle,
+  :root .app-shell.storefront-night.storefront-night:not(.admin-portal-mode) * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Keep night surfaces readable alongside the component-scoped storefront styles. */
+:root .app-shell.storefront-night:not(.admin-portal-mode) > .main-area > .topbar,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .mobile-bottom-nav {
+  border-color: var(--night-border) !important;
+  background: var(--night-surface) !important;
+  color: var(--night-text) !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) :is(
+  .product-card, .state-card, .summary-card, .budget-create, .budget-card, .activity-section,
+  .social-panel, .profile-settings, .address-book, .referral-card, .cart-lines, .cart-line,
+  .order-card, .notification-card, .price-alert-card, .auth-card, .account-card, .detail-modal,
+  .personalized-recommendations, .review-card, .price-history-card, .trust-strip
+) {
+  border-color: var(--night-border) !important;
+  background-color: var(--night-surface) !important;
+  color: var(--night-text) !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) :is(
+  .section-heading h2, .section-heading h3, .section-heading h4, .product-title-button,
+  .product-info h3, .detail-copy h2, .auth-card h3, .account-card h3, .cart-line strong,
+  .order-card strong, .budget-card strong
+) { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) :is(
+  .section-subtitle, .product-description, .product-brand, .auth-card > p, .account-card > p,
+  .detail-description, .detail-facts p, .activity-empty
+) { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-art { background-color: #222c26 !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .sort-control { background: var(--night-surface-raised) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .quick-home-catalog .section-heading { border-color: var(--night-border) !important; }
+
+:root .app-shell.storefront-night:not(.admin-portal-mode) .mobile-brand .wordmark-text { color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .wordmark-period { color: #c7e5b4 !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .delivery-promise strong { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .delivery-promise svg { fill: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .location-chip small { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .location-chip strong,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .location-pin,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .location-chevron { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-action,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .header-auth-button.login-button.storefront-action { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button.active { color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button:hover,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button.active:hover { color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button.active:after { background: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-primary-nav button.active:hover:after { background: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page { border-color: var(--night-border) !important; background: var(--night-surface) !important; color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-heading h1,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-links h2,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-missing h1 { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-heading p,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-missing p { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-breadcrumb { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-breadcrumb strong { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-breadcrumb button { color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-count { border-color: var(--night-border) !important; background: var(--night-surface-raised) !important; color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-links { border-color: var(--night-border) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-links button { border-color: var(--night-border) !important; background: var(--night-surface-raised) !important; color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-links button:hover { border-color: #597d59 !important; background: #273a2b !important; color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .category-page-links button > span:last-child { color: var(--night-green) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-promos h2,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-bestsellers h2 { color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-promos>header .section-kicker { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-category-rail>button,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-bestseller-rail>button { color: var(--night-muted) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-carousel-controls button,
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-bestsellers>header>button { border-color: var(--night-border) !important; background: var(--night-surface-raised) !important; color: var(--night-text) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-shortcut-art { border-color: var(--night-border) !important; background-color: var(--night-surface-raised) !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-shortcut-arrow { border-color: #e4e8ed !important; background: #fff !important; color: #0c831f !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-bestseller-icon { background: #253027 !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .beauty-bestsellers { border-color: var(--night-border) !important; }
+
+/* Soft ivory highlights keep the night palette clear without brightening the whole page. */
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-card {
+  border-color: #e2e9e2 !important;
+  background: #f4f6f2 !important;
+  color: #19231c !important;
+  box-shadow: 0 10px 26px #050a0738, inset 0 1px 0 #ffffff !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-card .product-art {
+  border-color: #e7ece7 !important;
+  background: #ffffff !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-card :is(
+  .product-title-button, .product-info h3, .product-price
+) { color: #1c2b20 !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-card :is(
+  .product-meta, .product-meta > span:first-child, .product-description, .product-features,
+  .demo-price, .compare-toggle
+) { color: #56645a !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .product-card .add-button {
+  border-color: #14772d !important;
+  background: #14772d !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 9px #14772d28;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .home-category-art {
+  border-color: #e5ebe5 !important;
+  background-color: #f5f7f4 !important;
+  box-shadow: 0 3px 12px #0002 !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .home-category-art:not(.root-category-art) {
+  background-color: #f5f7f4 !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .subcategory-art::after { display: none !important; }
+:root .app-shell.storefront-night:not(.admin-portal-mode) .root-category-art img {
+  filter: brightness(1.02) saturate(1.04) !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .home-category-heading {
+  border-color: #405446;
+  background: linear-gradient(115deg, #24372a, #1d2b22 78%);
+  color: #e6eee7;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .home-category-heading h2 {
+  color: #e6eee7;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .home-category-heading .horizontal-hint {
+  color: #b5c9b6;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-hero {
+  background: linear-gradient(110deg, #22372b, #294433 60%, #35543b);
+  border-color: #435c47;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-hero .storefront-hero-cta {
+  background: #b1db95;
+  border-color: #b1db95;
+  color: #203723;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-hero .beauty-hero-cta {
+  background: #314b35;
+  border: 1px solid #60835b;
+  color: #c9e7b8;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .storefront-hero .storefront-hero-cta:hover {
+  background: #c5e8ab;
+  color: #203723;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .trust-strip {
+  border-color: #e2e9df !important;
+  background: #f4f6f2 !important;
+  color: #1d2a20 !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .trust-strip :is(strong, p) {
+  color: #27382c !important;
+}
+:root .app-shell.storefront-night:not(.admin-portal-mode) .trust-strip button {
+  border-color: #14772d !important;
+  background: #14772d !important;
+  color: #ffffff !important;
+}

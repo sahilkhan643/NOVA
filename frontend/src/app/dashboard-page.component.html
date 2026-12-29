@@ -1,0 +1,13 @@
+<div class="admin-route-page admin-dashboard-page">
+<section class="admin-portal-overview" id="admin-overview"><div class="admin-overview-copy"><span class="section-kicker">STORE OPERATIONS</span><h1>Admin control center</h1><p>Manage NOVA products, prices, categories, orders, accounts, images and customer content from one place.</p></div><div class="admin-overview-stats"><article><strong>{{ admin.adminProducts().length }}</strong><span>Catalogue listings</span></article><article><strong>{{ admin.openAdminOrderCount() }}</strong><span>Orders to action</span></article><article><strong>{{ admin.lowStockAdminCount() }}</strong><span>Low stock</span></article><article><strong>{{ admin.adminAttentionCount() }}</strong><span>Review queue</span></article></div><div class="admin-quick-actions"><button class="admin-quick-primary" type="button" (click)="admin.scrollToAdminSection('admin-products')">＋ Add or edit products</button><button type="button" (click)="admin.scrollToAdminSection('admin-orders')">Manage orders</button><button type="button" (click)="admin.scrollToAdminSection('admin-moderation')">Open review queue</button></div></section>
+<section class="admin-r2-storage" aria-live="polite"><div class="admin-r2-heading"><div><span class="section-kicker">MEDIA STORAGE</span><h2>Cloudflare R2 usage</h2><p>Public catalogue media · 8 GB warning · 9 GB application limit</p></div><button type="button" (click)="refreshR2Usage()" [disabled]="r2UsageLoading()">{{ r2UsageLoading() ? 'Checking…' : 'Refresh usage' }}</button></div>
+@if (r2Usage(); as usage) {
+<div class="admin-r2-meter"><div><strong>{{ usage.totalBytes / 1048576 | number:'1.0-2' }} MB used</strong><span>{{ usage.objectCount }} objects</span></div><div class="admin-r2-track"><span [class.warning]="usage.warningThresholdReached" [style.width.%]="usagePercent(usage)"></span></div><small>{{ usage.warningThresholdReached ? 'Storage warning threshold reached' : 'Within the application storage limit' }} · checked {{ usage.checkedAt | date:'short' }}</small></div>
+<div class="admin-r2-metrics"><article><strong>{{ usage.classAOperationsSinceRestart | number }}</strong><span>Class A calls tracked this run</span></article><article><strong>{{ usage.classBOperationsSinceRestart | number }}</strong><span>Class B calls tracked this run</span></article></div>
+<p class="admin-r2-footnote">Operation counts cover NOVA server calls since restart; direct public image reads are not included.</p>
+} @else if (r2UsageUnavailable()) {
+<p class="admin-r2-unavailable">R2 usage is unavailable. Enable and configure the R2 provider to view bucket metrics.</p>
+} @else {
+<p class="admin-r2-unavailable">Checking R2 bucket usage…</p>
+}</section>
+</div>

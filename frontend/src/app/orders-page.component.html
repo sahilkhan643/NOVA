@@ -1,0 +1,58 @@
+<div class="admin-route-page admin-orders-page">
+  <section class="admin-section admin-orders" id="admin-orders">
+    <header><div><span class="section-kicker">ORDER OPERATIONS</span><h3>Recent order records</h3></div></header>
+    <p class="admin-help">Status changes update the customer's NOVA inbox.</p>
+    <div class="admin-list-toolbar">
+      <div><strong>{{ admin.filteredAdminOrders().length }} orders</strong><small>Search by order number, customer or item</small></div>
+      <div class="admin-list-filters">
+        <input type="search" name="adminOrderSearch" aria-label="Search orders" placeholder="Search orders…" [ngModel]="admin.adminOrderSearch()" (ngModelChange)="admin.adminOrderSearch.set($event)">
+        <select name="adminOrderStatus" aria-label="Filter orders" [ngModel]="admin.adminOrderStatus()" (ngModelChange)="admin.adminOrderStatus.set($event)">
+          <option value="ALL">All statuses</option><option value="PLACED">Placed</option>
+          <option value="CONFIRMED">Confirmed</option><option value="FULFILLED">Fulfilled</option><option value="CANCELLED">Cancelled</option>
+        </select>
+      </div>
+    </div>
+    @if (admin.filteredAdminOrders().length) {
+      <div class="record-grid">
+        @for (order of admin.filteredAdminOrders(); track order.id) {
+          <button class="record-card" type="button" aria-haspopup="dialog" (click)="openOrder(order)">
+            <span class="record-top"><strong>{{ order.orderNumber }}</strong><span class="record-status" [attr.data-status]="order.status">{{ order.status | titlecase }}</span></span>
+            <span class="record-meta">{{ order.customerName }}</span>
+            <small>{{ order.createdAt | date:'mediumDate' }} · {{ order.items.length }} item types</small>
+            <span class="record-bottom"><strong>{{ admin.formatPrice(order.total, order.currency) }}</strong><span class="record-link">View details →</span></span>
+          </button>
+        }
+      </div>
+    } @else { <p class="activity-empty">No orders match these filters.</p> }
+  </section>
+</div>
+
+<nova-admin-record-dialog #dialog [title]="selectedOrder()?.orderNumber || 'Order details'" (closed)="onDialogClosed()">
+  @if (selectedOrder(); as order) {
+    <span class="record-status" [attr.data-status]="order.status">{{ order.status | titlecase }}</span>
+    <dl class="record-details">
+      <div><dt>Customer</dt><dd>{{ order.customerName }}</dd></div>
+      <div><dt>Email</dt><dd>{{ order.customerEmail }}</dd></div>
+      <div><dt>Placed on</dt><dd>{{ order.createdAt | date:'medium' }}</dd></div>
+      <div><dt>Order total</dt><dd>{{ admin.formatPrice(order.total, order.currency) }}</dd></div>
+    </dl>
+    <h3 class="record-heading">Order items</h3>
+    <div class="order-lines">
+      @for (item of order.items; track $index) {
+        <div class="order-line"><span>{{ item.name }} × {{ item.quantity }}</span><strong>{{ admin.formatPrice(item.lineTotal, order.currency) }}</strong></div>
+      } @empty { <p>No items recorded.</p> }
+    </div>
+    @if (admin.adminError()) { <p class="record-error" role="alert">{{ admin.adminError() }}</p> }
+    @if (admin.adminSuccess()) { <p role="status">{{ admin.adminSuccess() }}</p> }
+    <div class="record-actions">
+      @if (order.status === 'PLACED' || order.status === 'CONFIRMED') {
+        <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.updateAdminOrderStatus(order, 'CANCELLED')">Cancel order</button>
+        @if (order.status === 'PLACED') {
+          <button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.updateAdminOrderStatus(order, 'CONFIRMED')">Confirm</button>
+        } @else {
+          <button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.updateAdminOrderStatus(order, 'FULFILLED')">Mark fulfilled</button>
+        }
+      }
+    </div>
+  }
+</nova-admin-record-dialog>

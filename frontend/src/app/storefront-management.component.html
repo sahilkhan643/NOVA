@@ -1,0 +1,144 @@
+<main class="store-manager">
+  <header class="manager-heading">
+    <div><span class="manager-kicker">NOVA ADMIN</span><h1>Storefront Management</h1><p>Manage where products appear across your storefront.</p></div>
+    @if (dirty()) { <span class="unsaved" role="status">Unsaved changes</span> }
+  </header>
+  <div class="manager-stats">
+    <div><small>Total sections</small><strong>{{ sections().length }}</strong></div>
+    <div><small>Active sections</small><strong>{{ activeCount }}</strong></div>
+    <div><small>Hidden sections</small><strong>{{ hiddenCount }}</strong></div>
+    <div><small>Featured products</small><strong>{{ featuredTotal() }}</strong></div>
+  </div>
+  <nav class="manager-tabs" aria-label="Storefront settings">
+    @for (t of tabs; track t) { <button type="button" [class.current]="tab()===t" (click)="changeTab(t)">{{ t }}</button> }
+  </nav>
+  @if (error()) { <p class="manager-error" role="alert">{{ error() }} <button type="button" (click)="load()">Reload settings</button></p> }
+  @if (message()) { <p class="manager-success" role="status">{{ message() }}</p> }
+  @if (loading()) { <p role="status">Loading storefront settings…</p> }
+  @switch (tab()) {
+    @case ('Homepage Sections') {
+      <section class="manager-panel">
+        <div class="manager-row"><div><h2>Homepage sections</h2><p>Drag sections to reorder, or use the arrow buttons.</p></div>
+          <div class="manager-actions"><button type="button" (click)="create()">+ New section</button>
+            <button type="button" [disabled]="!dirty() || busy()" (click)="saveOrder()">Save order &amp; visibility</button></div>
+        </div>
+        <div class="section-list">
+          @for (s of sections(); track s.id; let i=$index) {
+            <article class="section-card" draggable="true" (dragstart)="dragged.set(s.id)" (dragover)="$event.preventDefault()" (drop)="$event.preventDefault();drop(s.id)" (dragend)="dragged.set(null)">
+              <span class="drag-grip" aria-hidden="true">⠿</span>
+              <div class="section-card-copy"><strong>{{ s.title }}</strong><small>{{ label(s.sectionType) }} · {{ label(s.selectionMode) }} · {{ s.layoutType }}</small></div>
+              <label class="manager-toggle"><input type="checkbox" [checked]="s.active" (change)="toggleSection(s)"> Visible</label>
+              <div class="manager-actions">
+                <button type="button" [disabled]="i===0" (click)="move(s.id,-1)" aria-label="Move section up">↑</button>
+                <button type="button" [disabled]="i===sections().length-1" (click)="move(s.id,1)" aria-label="Move section down">↓</button>
+                <button type="button" (click)="edit(s)">Edit</button><button type="button" (click)="previewSaved(s)">Preview</button>
+                @if (s.sectionType==='CUSTOM_COLLECTION') { <button type="button" class="danger" (click)="removeSection(s)">Delete</button> }
+              </div>
+            </article>
+          } @empty { <p>No sections available.</p> }
+        </div>
+      </section>
+      @if (editorOpen()) {
+        <section class="manager-panel">
+          <div class="manager-row"><h2>{{ editing()===null ? 'Create section' : 'Edit section' }}</h2><button type="button" (click)="closeEditor()">Close</button></div>
+          <div class="manager-fields">
+            <label>Title<input [(ngModel)]="draft.title" (ngModelChange)="titleChanged()" maxlength="120"></label>
+            <label>Slug<input [(ngModel)]="draft.slug" (ngModelChange)="mark()" maxlength="100"></label>
+            <label>Section type<select [(ngModel)]="draft.sectionType" (ngModelChange)="typeChanged()">
+              @for (t of types; track t) { <option [value]="t">{{ label(t) }}</option> }
+            </select></label>
+            @if (draft.sectionType==='CUSTOM_COLLECTION') {
+              <label>Selection<select [(ngModel)]="draft.selectionMode" (ngModelChange)="mark()">
+                <option value="MANUAL">Manual</option><option value="CATEGORY">Category</option><option value="BRAND">Brand</option>
+              </select></label>
+            }
+            <label>Layout<select [(ngModel)]="draft.layoutType" (ngModelChange)="mark()"><option value="CAROUSEL">Carousel</option><option value="GRID">Grid</option></select></label>
+            <label>Maximum products<input type="number" min="1" max="48" [(ngModel)]="draft.maxProducts" (ngModelChange)="mark()"></label>
+            @if (draft.sectionType==='NEW_ARRIVALS') {
+              <label>New arrival days<input type="number" min="1" max="365" [(ngModel)]="draft.configuration.newArrivalDays" (ngModelChange)="mark()"></label>
+            }
+            @if (draft.sectionType==='TRENDING') {
+              <label>Trending window in days<input type="number" min="1" max="365" [(ngModel)]="draft.configuration.windowDays" (ngModelChange)="mark()"></label>
+            }
+            @if (draft.selectionMode==='CATEGORY' || draft.selectionMode==='BRAND') {
+              <label>Target {{ draft.selectionMode==='CATEGORY' ? 'category' : 'brand' }}
+                <select [(ngModel)]="draft.configuration.targetSlug" (ngModelChange)="mark()">
+                  <option value="">Choose</option>
+                  @for (item of (draft.selectionMode==='CATEGORY' ? categories() : brands()); track item.id) {
+                    <option [value]="item.slug">{{ item.name }}</option>
+                  }
+                </select>
+              </label>
+            }
+            <label>See All destination (optional)<input [(ngModel)]="draft.configuration.seeAllPath" (ngModelChange)="mark()" placeholder="/category/dairy-bread-eggs"></label>
+            <label class="wide">Description<textarea [(ngModel)]="draft.description" (ngModelChange)="mark()" maxlength="500"></textarea></label>
+            <label class="manager-toggle"><input type="checkbox" [(ngModel)]="draft.active" (ngModelChange)="mark()"> Visible</label>
+          </div>
+          <div class="manager-actions"><button class="primary" type="button" [disabled]="busy() || !draft.title || !draft.slug" (click)="save()">Save changes</button>
+            <button type="button" [disabled]="busy() || !draft.title || !draft.slug" (click)="previewDraft()">Preview draft</button></div>
+          @if (editing()!==null && draft.selectionMode==='MANUAL') {
+            <h3>Assigned products</h3>
+            @for (m of manual(); track m.product.id) {
+              <div class="assignment-row"><nova-product-image [product]="m.product"></nova-product-image>
+                <span>{{ m.product.name }} <small>Priority {{ m.displayPriority }}</small></span>
+                <button type="button" (click)="unassign(m.product.id)">Remove</button>
+              </div>
+            } @empty { <p>No products assigned yet.</p> }
+            <label>Find a product<input type="search" [(ngModel)]="assignmentSearch" (ngModelChange)="assignmentId=null" placeholder="Search name or brand"></label>
+            <div class="manager-fields"><label>Product<select [(ngModel)]="assignmentId"><option [ngValue]="null">Choose product</option>
+              @for (p of assignmentProducts; track p.id) { <option [ngValue]="p.id">{{ p.name }} · {{ p.brand }}</option> }</select></label>
+              <label>Priority<input type="number" min="0" max="1000000" [(ngModel)]="assignmentPriority"></label></div>
+            <button type="button" [disabled]="assignmentId===null || busy()" (click)="assign()">Assign product</button>
+          }
+          @if (preview(); as p) {
+            <div class="manager-preview"><h3>Section preview · {{ p.title }}</h3>
+              <div class="preview-products">
+                @for (item of p.products; track item.id) { <div><nova-product-image [product]="item"></nova-product-image><small>{{ item.name }}</small></div> }
+                @empty { <p>No eligible products to preview.</p> }
+              </div>
+            </div>
+          }
+        </section>
+      } @else if (preview(); as p) {
+        <section class="manager-panel"><div class="manager-row"><h2>Preview · {{ p.title }}</h2><button type="button" (click)="preview.set(null)">Close</button></div>
+          <div class="preview-products">@for (item of p.products; track item.id) { <div><nova-product-image [product]="item"></nova-product-image><small>{{ item.name }}</small></div> }
+            @empty { <p>No eligible products to preview.</p> }</div>
+        </section>
+      }
+    }
+    @case ('Product Placement') {
+      <section class="manager-panel"><h2>Product placement</h2>
+        <label>Search products<input type="search" [(ngModel)]="productSearch" placeholder="Name, brand or category"></label>
+        <label>Select product<select [ngModel]="selectedProduct()" (ngModelChange)="selectProduct($event)">
+          <option [ngValue]="null" disabled>Choose a product</option>
+          @for (p of filteredProducts; track p.id) { <option [ngValue]="p.id">{{ p.name }} · {{ p.brand }}</option> }
+        </select></label>
+        @if (placementLoaded()) {
+          <nova-product-visibility-controls [value]="placement()" (valueChange)="placement.set($event);mark()"></nova-product-visibility-controls>
+          <button class="primary" type="button" [disabled]="!dirty() || busy()" (click)="savePlacement()">Save changes</button>
+        }
+      </section>
+    }
+    @case ('Category Visibility') {
+      <section class="manager-panel"><h2>Category visibility</h2><p>Hidden categories are removed from public category navigation.</p>
+        @for (item of categories(); track item.id) { <label class="visibility-row"><span>{{ item.name }}</span><input type="checkbox" [checked]="visible('categories',item)" (change)="toggleVisibility('categories',item)"> Visible</label> }
+        <button class="primary" type="button" [disabled]="!dirty() || busy()" (click)="saveVisibility()">Save changes</button>
+      </section>
+    }
+    @case ('Brand Visibility') {
+      <section class="manager-panel"><h2>Brand visibility</h2><p>Hidden brands are removed from public brand navigation.</p>
+        @for (item of brands(); track item.id) { <label class="visibility-row"><span>{{ item.name }}</span><input type="checkbox" [checked]="visible('brands',item)" (change)="toggleVisibility('brands',item)"> Visible</label> }
+        <button class="primary" type="button" [disabled]="!dirty() || busy()" (click)="saveVisibility()">Save changes</button>
+      </section>
+    }
+    @case ('Storefront Preview') {
+      <section class="manager-panel"><div class="manager-row"><div><h2>Storefront preview</h2><p>Shows saved, active sections in public order.</p></div><button type="button" (click)="loadPreview()">Refresh</button></div>
+        @for (s of previewSections(); track s.id) {
+          <h3>{{ s.title }}</h3><p>{{ s.description }}</p>
+          <div class="preview-products">@for (item of s.products; track item.id) { <div><nova-product-image [product]="item"></nova-product-image><small>{{ item.name }}</small></div> }
+            @empty { <p>{{ s.sectionType==='SHOP_BY_CATEGORY' || s.sectionType==='SHOP_BY_BRAND' ? 'Navigation section' : 'No eligible products.' }}</p> }</div>
+        }
+      </section>
+    }
+  }
+</main>

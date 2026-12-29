@@ -1,0 +1,168 @@
+<div class="admin-route-page admin-products-page">
+  <section class="admin-section admin-product-editor" id="admin-product-editor">
+    <header class="admin-product-page-heading">
+      <div>
+        <span class="section-kicker">CATALOGUE MANAGEMENT</span>
+        <h3>Products</h3>
+        <p>Create listings, update stock, and review images from one workspace.</p>
+      </div>
+      <button class="primary-button" type="button" (click)="toggleProductForm()">
+        {{ productFormOpen() ? 'Close form' : '＋ Add product listing' }}
+      </button>
+    </header>
+
+    @if (productFormOpen()) {
+      <div class="admin-product-form-body" id="admin-product-form">
+        <header class="admin-product-form-heading">
+          <div>
+            <span class="section-kicker">{{ admin.editingAdminProductId() ? 'EDIT LISTING' : 'NEW LISTING' }}</span>
+            <h4>{{ admin.editingAdminProductId() ? 'Product details' : 'Add a product listing' }}</h4>
+          </div>
+          @if (admin.editingAdminProductId()) {
+            <button class="outline-button" type="button" (click)="cancelProductEdit()">Cancel edit</button>
+          }
+        </header>
+        <p class="admin-help">New listings are marked as operator-provided catalogue data. Uploaded images stay hidden from the shop until their source and usage rights are reviewed.</p>
+        <p class="admin-product-required-note">Add the product name, brand, category, INR price, stock, a short description and where you checked the price. NOVA creates the URL automatically.</p>
+        @if (!admin.hasActiveAdminBrands()) {
+          <p class="admin-product-blocked-hint" role="status">Add or activate a brand in Categories &amp; brands before creating a listing.</p>
+        }
+        <div class="product-editor-layout">
+        <form class="admin-catalog-form" #productForm="ngForm" novalidate (ngSubmit)="saveProduct(productForm)">
+          <h5 class="catalog-wide editor-step">1 · Basic information</h5>
+          <label><span>Product name <b aria-hidden="true">*</b></span><input name="catalogName" required maxlength="180" [ngModel]="admin.adminProductForm().name" (ngModelChange)="updateProductName($event)" placeholder="e.g. Amul Taaza Toned Milk 1 L"></label>
+          <label><span>Brand <b aria-hidden="true">*</b></span><select name="catalogBrand" required [ngModel]="admin.adminProductForm().brand" (ngModelChange)="admin.updateAdminProductForm('brand', $event)"><option value="">Choose a brand</option>@for (brand of admin.adminBrands(); track brand.id) { @if (brand.active) { <option [value]="brand.name">{{ brand.name }}</option> } }<option value="__inactive_brand__" disabled>No matching active brand? Add it in Categories &amp; brands</option></select><small class="admin-field-help">Only active brands can be listed. <a routerLink="/admin/categories">Add or activate a brand</a>.</small></label>
+          <label><span>Category <b aria-hidden="true">*</b></span><select name="catalogCategory" required [ngModel]="admin.adminProductForm().categorySlug" (ngModelChange)="admin.updateAdminProductForm('categorySlug', $event)">@for (item of admin.categories(); track item.id) { @if (item.active) { <option [value]="item.slug">{{ item.name }}</option> } }</select></label>
+          <h5 class="catalog-wide editor-step">2 · Pricing &amp; inventory</h5>
+          <label><span>Price (₹ INR) <b aria-hidden="true">*</b></span><input name="catalogPrice" type="number" min="0" step="0.01" required [ngModel]="admin.adminProductForm().price" (ngModelChange)="admin.updateAdminProductForm('price', +$event)" placeholder="0.00"></label>
+          <label><span>Available stock <b aria-hidden="true">*</b></span><input name="catalogStock" type="number" min="0" max="1000000" step="1" required [ngModel]="admin.adminProductForm().stockQuantity" (ngModelChange)="admin.updateAdminProductForm('stockQuantity', +$event)" placeholder="Number of units"></label>
+          <h5 class="catalog-wide editor-step">3 · Product description</h5>
+          <label class="catalog-wide"><span>Description <b aria-hidden="true">*</b></span><textarea name="catalogDescription" required maxlength="2000" rows="2" [ngModel]="admin.adminProductForm().description" (ngModelChange)="admin.updateAdminProductForm('description', $event)" placeholder="Describe the exact item and pack size"></textarea></label>
+          <label class="catalog-wide"><span>Where did you verify this price? <b aria-hidden="true">*</b></span><input name="catalogPriceSource" required maxlength="200" [ngModel]="admin.adminProductForm().priceSource" (ngModelChange)="admin.updateAdminProductForm('priceSource', $event)" placeholder="Seller page, invoice, or manual check"><small class="admin-field-help">This keeps the price traceable.</small></label>
+          <details class="catalog-wide admin-product-optional-details">
+            <summary>More product details <span>(optional)</span></summary>
+            <label><span>Feature summary</span><textarea name="catalogFeatures" maxlength="1000" rows="2" [ngModel]="admin.adminProductForm().featureSummary" (ngModelChange)="admin.updateAdminProductForm('featureSummary', $event)" placeholder="Optional size, ingredients, or product highlights"></textarea></label>
+          </details>
+          <h5 class="catalog-wide editor-step">4 · Product images &amp; rights</h5>
+          <div class="catalog-wide admin-new-image-draft">
+            <div><strong>Product image <span>(optional)</span></strong><small>Drop a JPEG, PNG or WebP here, or choose one. NOVA saves it to R2; approve it in Image &amp; rights before it appears in the shop.</small></div>
+            <label class="admin-new-image-drop" [class.is-dragover]="draggingNewProductImage()" (dragover)="onNewProductImageDragOver($event)" (dragleave)="onNewProductImageDragLeave($event)" (drop)="onNewProductImageDrop($event)">
+              <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="Choose product image" (change)="onNewProductImageSelected($event)">
+              <span>{{ pendingNewProductImage()?.name || 'Drop product image here or choose a file' }}</span>
+              <small>JPG, PNG, WebP · up to 5 MB</small>
+            </label>
+            @if (pendingNewProductImage()) {
+              <div class="admin-new-image-provenance">
+                <label><span>Image source</span><select name="newImageSourceType" [ngModel]="newProductImageSourceType()" (ngModelChange)="newProductImageSourceType.set($event)"><option value="">Choose source type</option><option value="VERIFIED_PRODUCT">Operator-verified product image</option><option value="SELLER_PROVIDED">Seller-provided product image</option><option value="LICENSED_ILLUSTRATIVE">Licensed illustrative image</option><option value="AI_ILLUSTRATIVE">AI-generated illustrative image</option><option value="UNVERIFIED">Unverified source</option></select></label>
+                <label><span>Source / rights record</span><input name="newImageSourceReference" maxlength="500" [ngModel]="newProductImageSourceReference()" (ngModelChange)="newProductImageSourceReference.set($event)" placeholder="Source URL or rights record"></label>
+                <label class="admin-new-image-rights"><input type="checkbox" name="newImageRightsConfirmed" [ngModel]="newProductImageRightsConfirmed()" (ngModelChange)="newProductImageRightsConfirmed.set($event)"><span>I confirm NOVA may publish this image</span></label>
+                <button class="outline-button" type="button" (click)="clearNewProductImage()">Remove image</button>
+              </div>
+            }
+          </div>
+          @if (!placementSupported() && !placementLoading()) { <p class="catalog-wide" role="alert">Product placement requires the updated backend and V36 migration.</p> }
+          @if (placementLoading()) { <p class="catalog-wide" role="status">Loading placement settings…</p> }
+          @else if (placementReady()) {
+            <nova-product-visibility-controls class="catalog-wide" [value]="placement()" (valueChange)="placement.set($event)"></nova-product-visibility-controls>
+          }
+          @if (formValidationError()) {
+            <p class="catalog-wide admin-form-validation" role="alert">{{ formValidationError() }}</p>
+          }
+          <div class="catalog-wide catalog-form-actions">
+            <button class="primary-button" type="submit" [disabled]="admin.adminBusy() || !admin.hasActiveAdminBrands() || !placementReady()">{{ admin.adminBusy() ? 'Saving…' : admin.editingAdminProductId() ? 'Save listing' : 'Add listing' }}</button>
+          </div>
+        </form>
+        <aside class="product-live-preview" aria-label="Live product placement preview">
+          <span class="section-kicker">LIVE PREVIEW</span>
+          <div class="preview-art">@if (previewImage()) { <img [src]="previewImage()" alt="Selected product image"> } @else { <span>▧</span> }</div>
+          <strong>{{ admin.adminProductForm().name || 'Product name' }}</strong>
+          <small>{{ admin.adminProductForm().brand || 'Brand' }}</small>
+          <b>₹{{ admin.adminProductForm().price || 0 }}</b>
+          <p>{{ placement().publicationStatus }} · {{ placement().showOnHomepage ? 'Homepage enabled' : 'Homepage hidden' }}</p>
+        </aside>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="admin-section admin-product-catalogue" id="admin-products">
+    <header class="admin-product-catalogue-heading">
+      <div><span class="section-kicker">CATALOGUE</span><h3>All products</h3></div>
+      <span class="admin-product-count">{{ admin.filteredAdminProducts().length }} of {{ admin.adminProducts().length }}</span>
+    </header>
+    <div class="admin-list-toolbar">
+      <div><small>Search by name, brand, category, or filter by listing status.</small></div>
+      <div class="admin-list-filters">
+        <input type="search" name="adminProductSearch" aria-label="Search products" placeholder="Search products…" [ngModel]="admin.adminProductSearch()" (ngModelChange)="admin.adminProductSearch.set($event)">
+        <select name="adminProductStatus" aria-label="Filter products" [ngModel]="admin.adminProductStatus()" (ngModelChange)="admin.adminProductStatus.set($event)">
+          <option value="ALL">All listings</option><option value="ACTIVE">Live</option><option value="HIDDEN">Hidden</option><option value="LOW_STOCK">Low stock · 5 or fewer</option>
+        </select>
+      </div>
+    </div>
+
+    @if (!admin.filteredAdminProducts().length) {
+      <p class="activity-empty admin-filter-empty">No listings match these filters.</p>
+    }
+    @for (product of admin.filteredAdminProducts(); track product.id) {
+      <article class="admin-product-card">
+        <div class="admin-product-overview">
+          <div class="admin-product-media" [attr.data-tone]="product.imageTone">
+            @if (product.imageUrl) {
+              <nova-product-image [product]="product" [altText]="product.imageAltText || product.name"></nova-product-image>
+            } @else {
+              <span aria-hidden="true">{{ product.name.slice(0, 1).toUpperCase() }}</span>
+            }
+          </div>
+          <div class="admin-product-copy">
+            <div class="admin-product-title-row">
+              <div><h4>{{ product.name }}</h4><p>{{ product.brand }} · {{ product.category }} · {{ product.slug }}</p></div>
+              <span class="admin-product-status" [class.is-hidden]="!product.active">{{ product.active ? 'Live' : 'Hidden' }}</span>
+            </div>
+            <div class="admin-product-facts">
+              <span><small>Price</small><strong>{{ admin.formatPrice(product.price, product.currency) }}</strong></span>
+              <span><small>Stock</small><strong>{{ product.stockQuantity }} units</strong></span>
+            </div>
+            <span class="admin-product-origin">{{ product.demoRecord ? 'Seeded demo' : 'Operator listing' }}</span>
+          </div>
+        </div>
+
+        <div class="admin-product-management">
+          <div class="admin-product-actions">
+            <button class="outline-button" type="button" (click)="editProduct(product)">Edit details</button>
+            <button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.toggleAdminProduct(product)">{{ product.active ? 'Hide listing' : 'Publish listing' }}</button>
+            @if (product.imageUrl && product.imageModerationStatus !== 'PENDING') {
+              <button class="outline-button" type="button" [disabled]="admin.adminBusy() || (product.imageStatus !== 'ACTIVE' && product.imageModerationStatus !== 'APPROVED')" (click)="admin.toggleAdminProductImageVisibility(product)">{{ product.imageStatus === 'ACTIVE' ? 'Hide image' : 'Show image' }}</button>
+            }
+          </div>
+
+          <details class="admin-image-settings">
+            <summary>
+              <span><strong>Image & rights</strong><small>{{ product.imageUrl ? (product.imageSourceType.replace('_', ' ') | titlecase) : 'No image uploaded' }}</small></span>
+              <span class="admin-image-disclosure-icon" aria-hidden="true">⌄</span>
+            </summary>
+            @if (product.imageUrl) {
+              <p class="admin-image-provenance">{{ product.imageSourceReference || 'No source details recorded' }} · {{ product.imageVerified ? 'Operator marked' : product.imageIllustrative ? 'Illustrative' : 'Unverified' }} · Image {{ product.imageStatus | titlecase }} · Review {{ product.imageModerationStatus | titlecase }}</p>
+            }
+            @if (product.imageUrl && product.imageStatus === 'HIDDEN') {
+              <button class="outline-button admin-image-delete" type="button" [disabled]="admin.adminBusy()" (click)="admin.deleteAdminProductImage(product)">Delete hidden image</button>
+            }
+            <div class="admin-image-fields">
+              <label class="admin-image-alt"><span>Image alt text</span><input [name]="'imageAlt-' + product.id" maxlength="180" [ngModel]="admin.adminImageAltText(product)" (ngModelChange)="admin.setAdminImageAltText(product.id, $event)"></label>
+              <label class="admin-image-type"><span>Image source type</span><select [name]="'imageType-' + product.id" [ngModel]="admin.adminImageSourceType(product)" (ngModelChange)="admin.setAdminImageSourceType(product.id, $event)"><option value="">Choose a source type</option><option value="VERIFIED_PRODUCT">Operator-verified product image</option><option value="SELLER_PROVIDED">Seller-provided product image</option><option value="LICENSED_ILLUSTRATIVE">Licensed illustrative image</option><option value="AI_ILLUSTRATIVE">AI-generated illustrative image</option><option value="UNVERIFIED">Unverified source</option></select></label>
+              <label class="admin-image-source"><span>Source / provenance details</span><input [name]="'imageSource-' + product.id" maxlength="500" [ngModel]="admin.adminImageSourceReference(product)" (ngModelChange)="admin.setAdminImageSourceReference(product.id, $event)" placeholder="Source URL or rights record"></label>
+              <label class="admin-image-rights"><input type="checkbox" [name]="'imageRights-' + product.id" [ngModel]="admin.adminImageRightsConfirmed(product.id)" (ngModelChange)="admin.setAdminImageRightsConfirmed(product.id, $event)"><span>I confirm NOVA may publish this image</span></label>
+              <label class="admin-image-file" [class.is-dragover]="draggingProductImageId() === product.id" [class.is-uploading]="admin.imageUploadBusyId() === product.id" (dragover)="onProductImageDragOver($event, product.id)" (dragleave)="onProductImageDragLeave($event, product.id)" (drop)="onProductImageDrop($event, product)">
+                <span>{{ admin.imageUploadBusyId() === product.id ? 'Uploading…' : product.imageUrl ? 'Replace image' : 'Upload image' }}</span>
+                <small>Drop an image here or choose a file · JPG, PNG, WebP · up to 5 MB</small>
+                <input type="file" accept="image/jpeg,image/png,image/webp" [name]="'image-' + product.id" [disabled]="admin.imageUploadBusyId() === product.id" (change)="admin.uploadAdminProductImage(product, $event)">
+              </label>
+            </div>
+            @if (product.imageModerationStatus === 'PENDING') {
+              <div class="admin-image-review-actions"><span>Image awaiting review. Approval publishes it to the shop.</span><div><button class="outline-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateAdminProductImage(product, 'REJECTED')">Reject</button><button class="primary-button" type="button" [disabled]="admin.adminBusy()" (click)="admin.moderateAdminProductImage(product, 'APPROVED')">Approve &amp; show</button></div></div>
+            }
+          </details>
+        </div>
+      </article>
+    }
+  </section>
+</div>

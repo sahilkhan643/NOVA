@@ -1,0 +1,22 @@
+:host { display: contents; }
+.assistant { --surface:#fff; --ink:#202034; --muted:#656579; --line:#dedde9; --soft:#f4f1ff; --accent:#6546d8; position:fixed; right:22px; bottom:20px; z-index:90; color:var(--ink); font:14px/1.45 inherit; }
+.assistant.dark { --surface:#232338; --ink:#f3f1ff; --muted:#c1bfd4; --line:#45445b; --soft:#31304a; --accent:#8065ef; }
+button,input { font:inherit; }
+button { cursor:pointer; border:1px solid var(--line); color:var(--ink); background:var(--surface); border-radius:10px; padding:7px 11px; }
+button:disabled { opacity:.55; cursor:default; }
+.launcher,.primary { background:var(--accent); color:white; border:0; font-weight:650; }
+.launcher { border-radius:28px; padding:13px 20px; box-shadow:0 5px 22px #32226b45; float:right; }
+.panel { position:absolute; right:0; bottom:58px; width:min(390px,calc(100vw - 32px)); height:min(570px,calc(100dvh - 100px)); display:flex; flex-direction:column; border:1px solid var(--line); border-radius:20px; background:var(--surface); box-shadow:0 12px 44px #21175035; overflow:hidden; }
+header,nav,form { display:flex; align-items:center; gap:8px; padding:12px; border-bottom:1px solid var(--line); }
+header { justify-content:space-between; } header strong,small { display:block; } small,.typing { color:var(--muted); font-size:12px; }
+.messages,.history { flex:1; overflow:auto; padding:12px; min-height:0; }
+.history { flex:0 1 130px; } .history button { display:block; width:100%; text-align:left; margin-bottom:5px; }
+.bubble { padding:10px; margin:8px 0; border-radius:12px; background:var(--soft); overflow-wrap:anywhere; }
+.bubble.user { margin-left:28px; background:var(--surface); border:1px solid var(--line); }
+p { margin:0 0 8px; white-space:pre-wrap; } .empty { padding:14px; } .empty button,.suggestions button { margin:3px; }
+.product { display:flex; gap:10px; align-items:center; background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:7px; margin:7px 0; }
+.product nova-product-image { width:58px; height:58px; flex:none; overflow:hidden; }
+.actions,.suggestions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+form { border-bottom:0; border-top:1px solid var(--line); } input { flex:1; min-width:0; padding:9px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); }
+.error { padding:8px 12px; color:#b43a41; }
+@media(max-width:600px) { .assistant { right:12px; bottom:12px; } }
