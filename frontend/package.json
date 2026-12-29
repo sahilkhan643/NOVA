@@ -21,7 +21,7 @@
   "devDependencies": {
     "@angular/build": "^21.0.0",
     "@angular/cli": "^21.0.0",
-    "@angular/compiler-cli": "^21.0.0",
+    "@angular/compiler-cli": "^22.3.4",
     "@playwright/test": "^1.65.2",
     "esbuild": "0.28.2",
     "typescript": "~5.9.3",
