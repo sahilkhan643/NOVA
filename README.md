@@ -45,7 +45,7 @@ Existing project screenshots from the storefront management and brand views.
 
 | Storefront management | Shop by brand |
 | --- | --- |
-| [![Storefront management](output/playwright/storefront-management-desktop.png)](output/playwright/storefront-management-desktop.png) | [![Shop by brand](output/playwright/shop-by-brand.png)](output/playwright/shop-by-brand.png) |
+| [![Storefront management](docs/screenshots/storefront-management-desktop.png)](docs/screenshots/storefront-management-desktop.png) | [![Shop by brand](docs/screenshots/shop-by-brand.png)](docs/screenshots/shop-by-brand.png) |
 
 ## Local setup
 
@@ -94,7 +94,7 @@ ai-service/
   tests/                  Service tests
 scripts/                  Local operations and isolated verification
 docs/                     Architecture, API and operations documentation
-output/playwright/        Existing UI screenshots
+docs/screenshots/         Selected UI screenshots
 ```
 
 ## API overview

@@ -39,7 +39,7 @@ __pycache__/
 .vscode/
 
 /NOVA-Backups/
-/output/pdf/
+/output/
 
 frontend/test-results/
 frontend/playwright-report/
