@@ -16,7 +16,7 @@
   <properties>
     <java.version>21</java.version>
     <tomcat.version>11.0.29</tomcat.version>
-    <aws.java.sdk.version>2.59.16</aws.java.sdk.version>
+    <aws.java.sdk.version>2.61.7</aws.java.sdk.version>
   </properties>
   <dependencyManagement>
     <dependencies>
